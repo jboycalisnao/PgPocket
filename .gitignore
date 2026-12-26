@@ -20,3 +20,4 @@ pgpocket-cloud/cloud_data/
 Thumbs.db
 .vscode/
 .idea/
+.wrangler/

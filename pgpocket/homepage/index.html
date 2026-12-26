@@ -35,6 +35,10 @@
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
           Quick Start
         </a>
+        <a href="#open-source">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="6" y1="3" x2="6" y2="15"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/></svg>
+          Open Source
+        </a>
         <a href="./branding.html">
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5"/><circle cx="17.5" cy="10.5" r=".5"/><circle cx="8.5" cy="7.5" r=".5"/><circle cx="6.5" cy="12.5" r=".5"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>
           Branding
@@ -58,10 +62,10 @@
     <section class="hero">
       <div class="hero-grid">
         <div>
-          <h1 class="hero-title">Single-executable backend powered by PostgreSQL</h1>
+          <h1 class="hero-title">Open-source single-executable backend powered by PostgreSQL</h1>
           <p class="hero-lead">
-            PgPocket bundles dynamic PostgreSQL collections, Argon2 + JWT authentication,
-            realtime SSE events, file storage, and an embedded Admin UI into one lightweight Rust binary.
+            PgPocket is an open-source (MIT License) Rust backend that bundles dynamic PostgreSQL collections,
+            Argon2 + JWT authentication, realtime SSE events, file storage, and an embedded Admin UI into one lightweight binary.
           </p>
 
           <div class="hero-mascot-spotlight">
@@ -446,10 +450,55 @@
         </div>
       </div>
     </section>
+    <!-- Open Source & Contributing -->
+    <section id="open-source" class="section section-subtle">
+      <div class="section-inner">
+        <div class="section-header">
+          <div class="section-header-icon" aria-hidden="true">
+            <svg class="icon-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="6" y1="3" x2="6" y2="15"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/></svg>
+          </div>
+          <h2 class="section-title">Open Source &amp; Contributing</h2>
+        </div>
+
+        <div class="two-col">
+          <div class="feature-card">
+            <div class="feature-icon" aria-hidden="true">
+              <svg class="icon-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+            </div>
+            <h3>MIT Licensed &amp; Free to Self-Host</h3>
+            <p style="margin-bottom: 16px;">
+              PgPocket and its multi-tenant orchestrator are open source under the MIT License.
+              Inspect the source, self-host anywhere, or use our free <a href="./branding.html" style="color: var(--accent); font-weight: 600;">Branding &amp; Media Kit</a>.
+            </p>
+            <a href="./branding.html" class="btn btn-outline btn-sm">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5"/><circle cx="17.5" cy="10.5" r=".5"/><circle cx="8.5" cy="7.5" r=".5"/><circle cx="6.5" cy="12.5" r=".5"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>
+              View Brand Assets
+            </a>
+          </div>
+
+          <div class="code-card">
+            <div class="code-card-head">
+              <span class="code-card-title">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M13 6h3a2 2 0 0 1 2 2v7"/><line x1="6" y1="9" x2="6" y2="21"/></svg>
+                Contribute via Pull Request
+              </span>
+              <button type="button" class="copy-btn" data-copy="qsContrib">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                <span>Copy</span>
+              </button>
+            </div>
+            <pre><code id="qsContrib"># Fork on GitHub, clone your fork, and create a branch
+git checkout -b feat/my-improvement
+git commit -m "Describe your improvement"
+git push origin feat/my-improvement</code></pre>
+          </div>
+        </div>
+      </div>
+    </section>
   </main>
 
   <footer class="site-footer">
-    &copy; 2026 PgPocket. All rights reserved.
+    &copy; 2026 PgPocket. Open-source software licensed under the MIT License.
   </footer>
 
   <!-- Lightbox Modal -->
