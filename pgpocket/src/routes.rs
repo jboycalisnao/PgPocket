@@ -30,6 +30,7 @@ use crate::models::{
     AppSettings, AuthAdminRequest, AuthAdminResponse, AuthRecordResponse, BackupFileInfo,
     CreateCollectionRequest, RealtimeEvent, UpdateCollectionRequest,
 };
+use crate::rules::{evaluate_expression, AuthContext};
 
 #[derive(Clone)]
 pub struct AppState {
@@ -195,37 +196,94 @@ fn extract_claims(headers: &HeaderMap, state: &AppState) -> Result<AdminClaims, 
     })
 }
 
+enum CallerAuth {
+    Admin,
+    User(AuthContext),
+    Anonymous,
+}
+
+async fn resolve_caller_auth(headers: &HeaderMap, state: &AppState) -> CallerAuth {
+    let auth_header = headers
+        .get(header::AUTHORIZATION)
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("");
+    let token = auth_header.strip_prefix("Bearer ").unwrap_or(auth_header).trim();
+    if token.is_empty() {
+        return CallerAuth::Anonymous;
+    }
+    let Ok(claims) = verify_jwt(token, &state.jwt_secret) else {
+        return CallerAuth::Anonymous;
+    };
+    let is_admin = db::find_admin_for_auth(&state.pool, &claims.email)
+        .await
+        .ok()
+        .flatten()
+        .is_some();
+    if is_admin {
+        return CallerAuth::Admin;
+    }
+    let mut record = None;
+    if let Ok(Some(users_col)) = db::get_collection_by_name(&state.pool, "users").await {
+        if let Ok(Some(rec)) = db::get_record(&state.pool, &users_col, claims.sub, None).await {
+            record = Some(rec);
+        }
+    }
+    CallerAuth::User(AuthContext {
+        id: claims.sub.to_string(),
+        email: claims.email,
+        record,
+    })
+}
+
+async fn check_record_rule(
+    rule: &Option<String>,
+    headers: &HeaderMap,
+    state: &AppState,
+    record: Option<&Value>,
+    body: Option<&Map<String, Value>>,
+) -> Result<CallerAuth, (StatusCode, Json<Value>)> {
+    let caller = resolve_caller_auth(headers, state).await;
+    if matches!(caller, CallerAuth::Admin) {
+        return Ok(caller);
+    }
+    match rule {
+        Some(r) if r.trim().is_empty() => Ok(caller),
+        Some(expr) => {
+            let auth_ctx = match &caller {
+                CallerAuth::User(ctx) => Some(ctx),
+                _ => None,
+            };
+            match evaluate_expression(expr, auth_ctx, record, body) {
+                Ok(true) => Ok(caller),
+                Ok(false) => Err((
+                    StatusCode::FORBIDDEN,
+                    Json(json!({ "error": "You are not allowed to perform this action" })),
+                )),
+                Err(e) => Err((
+                    StatusCode::BAD_REQUEST,
+                    Json(json!({ "error": format!("Invalid collection rule: {e}") })),
+                )),
+            }
+        }
+        None => {
+            let admin_count = db::count_admins(&state.pool).await.unwrap_or(0);
+            if admin_count == 0 {
+                return Ok(caller);
+            }
+            Err((
+                StatusCode::FORBIDDEN,
+                Json(json!({ "error": "Only admins can perform this action" })),
+            ))
+        }
+    }
+}
+
 async fn check_rule(
     rule: &Option<String>,
     headers: &HeaderMap,
     state: &AppState,
 ) -> Result<(), (StatusCode, Json<Value>)> {
-    match rule {
-        Some(r) if r.trim().is_empty() => Ok(()),
-        Some(_) => {
-            extract_claims(headers, state)?;
-            Ok(())
-        }
-        None => {
-            let admin_count = db::count_admins(&state.pool).await.unwrap_or(0);
-            if admin_count == 0 {
-                return Ok(());
-            }
-            let claims = extract_claims(headers, state)?;
-            let is_admin = db::find_admin_for_auth(&state.pool, &claims.email)
-                .await
-                .ok()
-                .flatten()
-                .is_some();
-            if !is_admin {
-                return Err((
-                    StatusCode::FORBIDDEN,
-                    Json(json!({ "error": "Only admins can perform this action" })),
-                ));
-            }
-            Ok(())
-        }
-    }
+    check_record_rule(rule, headers, state, None, None).await.map(|_| ())
 }
 
 async fn auth_admin_handler(
@@ -448,8 +506,21 @@ async fn list_records_handler(
         }
     };
 
-    if let Err(err) = check_rule(&col.list_rule, &headers, &state).await {
-        return err.into_response();
+    let caller = resolve_caller_auth(&headers, &state).await;
+    if !matches!(caller, CallerAuth::Admin) {
+        match &col.list_rule {
+            None => {
+                if db::count_admins(&state.pool).await.unwrap_or(0) > 0 {
+                    return (
+                        StatusCode::FORBIDDEN,
+                        Json(json!({ "error": "Only admins can perform this action" })),
+                    )
+                        .into_response();
+                }
+            }
+            Some(r) if r.trim().is_empty() => {}
+            Some(_) => {}
+        }
     }
 
     let search = query.search.or(query.filter);
@@ -464,7 +535,38 @@ async fn list_records_handler(
     )
     .await
     {
-        Ok(res) => Json(res).into_response(),
+        Ok(mut res) => {
+            if !matches!(caller, CallerAuth::Admin) {
+                if let Some(expr) = col.list_rule.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+                    let auth_ctx = match &caller {
+                        CallerAuth::User(ctx) => Some(ctx),
+                        _ => None,
+                    };
+                    let mut filtered = Vec::with_capacity(res.items.len());
+                    for item in res.items {
+                        match evaluate_expression(expr, auth_ctx, Some(&item), None) {
+                            Ok(true) => filtered.push(item),
+                            Ok(false) => {}
+                            Err(e) => {
+                                return (
+                                    StatusCode::BAD_REQUEST,
+                                    Json(json!({ "error": format!("Invalid collection rule: {e}") })),
+                                )
+                                    .into_response();
+                            }
+                        }
+                    }
+                    res.total_items = filtered.len() as i64;
+                    res.total_pages = if res.total_items == 0 {
+                        0
+                    } else {
+                        ((res.total_items - 1) / res.per_page.max(1)) + 1
+                    };
+                    res.items = filtered;
+                }
+            }
+            Json(res).into_response()
+        }
         Err(e) => (StatusCode::BAD_REQUEST, Json(json!({ "error": e }))).into_response(),
     }
 }
@@ -498,17 +600,23 @@ async fn get_record_handler(
         }
     };
 
-    if let Err(err) = check_rule(&col.view_rule, &headers, &state).await {
-        return err.into_response();
-    }
-
     match db::get_record(&state.pool, &col, id, query.expand.as_deref()).await {
-        Ok(Some(record)) => Json(record).into_response(),
-        Ok(None) => (
-            StatusCode::NOT_FOUND,
-            Json(json!({ "error": "Record not found" })),
-        )
-            .into_response(),
+        Ok(Some(record)) => {
+            if let Err(err) = check_record_rule(&col.view_rule, &headers, &state, Some(&record), None).await {
+                return err.into_response();
+            }
+            Json(record).into_response()
+        }
+        Ok(None) => {
+            if let Err(err) = check_record_rule(&col.view_rule, &headers, &state, None, None).await {
+                return err.into_response();
+            }
+            (
+                StatusCode::NOT_FOUND,
+                Json(json!({ "error": "Record not found" })),
+            )
+                .into_response()
+        }
         Err(e) => (StatusCode::BAD_REQUEST, Json(json!({ "error": e }))).into_response(),
     }
 }
@@ -537,7 +645,8 @@ async fn create_record_handler(
         }
     };
 
-    if let Err(err) = check_rule(&col.create_rule, &headers, &state).await {
+    let payload_val = Value::Object(payload.clone());
+    if let Err(err) = check_record_rule(&col.create_rule, &headers, &state, Some(&payload_val), Some(&payload)).await {
         return err.into_response();
     }
 
@@ -578,7 +687,22 @@ async fn update_record_handler(
         }
     };
 
-    if let Err(err) = check_rule(&col.update_rule, &headers, &state).await {
+    let existing = match db::get_record(&state.pool, &col, id, None).await {
+        Ok(Some(rec)) => rec,
+        Ok(None) => {
+            if let Err(err) = check_record_rule(&col.update_rule, &headers, &state, None, Some(&payload)).await {
+                return err.into_response();
+            }
+            return (
+                StatusCode::NOT_FOUND,
+                Json(json!({ "error": "Record not found" })),
+            )
+                .into_response();
+        }
+        Err(e) => return (StatusCode::BAD_REQUEST, Json(json!({ "error": e }))).into_response(),
+    };
+
+    if let Err(err) = check_record_rule(&col.update_rule, &headers, &state, Some(&existing), Some(&payload)).await {
         return err.into_response();
     }
 
@@ -623,7 +747,22 @@ async fn delete_record_handler(
         }
     };
 
-    if let Err(err) = check_rule(&col.delete_rule, &headers, &state).await {
+    let existing = match db::get_record(&state.pool, &col, id, None).await {
+        Ok(Some(rec)) => rec,
+        Ok(None) => {
+            if let Err(err) = check_record_rule(&col.delete_rule, &headers, &state, None, None).await {
+                return err.into_response();
+            }
+            return (
+                StatusCode::NOT_FOUND,
+                Json(json!({ "error": "Record not found" })),
+            )
+                .into_response();
+        }
+        Err(e) => return (StatusCode::BAD_REQUEST, Json(json!({ "error": e }))).into_response(),
+    };
+
+    if let Err(err) = check_record_rule(&col.delete_rule, &headers, &state, Some(&existing), None).await {
         return err.into_response();
     }
 
@@ -744,7 +883,8 @@ async fn batch_api_handler(
         };
         let method = req.method.to_uppercase();
         if method == "POST" {
-            if check_rule(&col.create_rule, &headers, &state).await.is_err() {
+            let body_val = Value::Object(req.body.clone());
+            if check_record_rule(&col.create_rule, &headers, &state, Some(&body_val), Some(&req.body)).await.is_err() {
                 results.push(json!({ "status": 403, "error": "Forbidden" }));
                 continue;
             }
@@ -753,28 +893,30 @@ async fn batch_api_handler(
                 Err(e) => results.push(json!({ "status": 400, "error": e })),
             }
         } else if method == "PATCH" {
-            if check_rule(&col.update_rule, &headers, &state).await.is_err() {
-                results.push(json!({ "status": 403, "error": "Forbidden" }));
-                continue;
-            }
             let Some(uid) = req.id else {
                 results.push(json!({ "status": 400, "error": "Missing id" }));
                 continue;
             };
+            let existing = db::get_record(&state.pool, &col, uid, None).await.ok().flatten();
+            if check_record_rule(&col.update_rule, &headers, &state, existing.as_ref(), Some(&req.body)).await.is_err() {
+                results.push(json!({ "status": 403, "error": "Forbidden" }));
+                continue;
+            }
             match db::update_record(&state.pool, &col, uid, req.body).await {
                 Ok(Some(rec)) => results.push(json!({ "status": 200, "body": rec })),
                 Ok(None) => results.push(json!({ "status": 404, "error": "Not found" })),
                 Err(e) => results.push(json!({ "status": 400, "error": e })),
             }
         } else if method == "DELETE" {
-            if check_rule(&col.delete_rule, &headers, &state).await.is_err() {
-                results.push(json!({ "status": 403, "error": "Forbidden" }));
-                continue;
-            }
             let Some(uid) = req.id else {
                 results.push(json!({ "status": 400, "error": "Missing id" }));
                 continue;
             };
+            let existing = db::get_record(&state.pool, &col, uid, None).await.ok().flatten();
+            if check_record_rule(&col.delete_rule, &headers, &state, existing.as_ref(), None).await.is_err() {
+                results.push(json!({ "status": 403, "error": "Forbidden" }));
+                continue;
+            }
             match db::delete_record(&state.pool, &col, uid).await {
                 Ok(true) => results.push(json!({ "status": 200, "deleted": true })),
                 Ok(false) => results.push(json!({ "status": 404, "error": "Not found" })),
