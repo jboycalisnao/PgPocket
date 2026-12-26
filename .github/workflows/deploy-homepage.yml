@@ -1,0 +1,17 @@
+name: Deploy Homepage
+
+on:
+  push:
+    branches: [master]
+
+jobs:
+  deploy:
+    name: Deploy pgpocket-homepage to Cloudflare
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: deploy --assets pgpocket/homepage --name pgpocket-homepage --compatibility-date 2026-12-26
