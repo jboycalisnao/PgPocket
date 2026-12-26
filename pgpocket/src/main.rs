@@ -3,6 +3,7 @@ mod db;
 mod models;
 mod pg_embedded;
 mod routes;
+mod rules;
 
 use std::path::PathBuf;
 use std::sync::Arc;

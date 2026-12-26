@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Student Exam Portal — PgPocket LAN Exam</title>
+  <style>
+    :root {
+      --accent: #606E8C;
+      --accent-hover: #4e5b75;
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --subtle: #f1f5f9;
+      --text: #0f172a;
+      --text-secondary: #334155;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+      font-size: 16px;
+      background: var(--bg);
+      color: var(--text);
+    }
+    button, input { font-family: inherit; }
+    .topbar {
+      height: 56px;
+      background: var(--accent);
+      color: #ffffff;
+      padding: 0 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .brand { font-size: 18px; font-weight: 700; }
+    .container { width: 100%; max-width: 860px; margin: 0 auto; padding: 24px; display: flex; flex-direction: column; gap: 18px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 20px; }
+    .card-title { margin: 0 0 12px 0; font-size: 18px; font-weight: 600; }
+    .row { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+    .field { display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 180px; }
+    label { font-size: 12px; font-weight: 600; color: var(--text-secondary); }
+    .input {
+      height: 40px;
+      padding: 0 12px;
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      font-size: 16px;
+      background: #ffffff;
+      color: var(--text);
+    }
+    .btn {
+      height: 40px;
+      padding: 0 16px;
+      border-radius: 2px;
+      border: 1px solid var(--border-strong);
+      background: #ffffff;
+      color: var(--text);
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-primary { background: var(--accent); border-color: var(--accent); color: #ffffff; }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .q-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 18px;
+    }
+    .q-prompt { font-size: 16px; font-weight: 600; margin: 0 0 12px 0; }
+    .opt-label {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      margin-bottom: 8px;
+      cursor: pointer;
+      font-size: 16px;
+      font-weight: 400;
+      color: var(--text);
+    }
+    .opt-label:hover { background: var(--subtle); }
+    .result-box {
+      padding: 20px;
+      background: #dcfce7;
+      border: 1px solid #bbf7d0;
+      border-radius: 6px;
+      color: #166534;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">Student Exam Portal</div>
+    <div id="timerDisplay" style="font-family:monospace;font-size:14px;">--:--</div>
+  </header>
+
+  <main class="container">
+    <section class="card" id="joinCard">
+      <h2 class="card-title">Join Exam Session</h2>
+      <div class="row">
+        <div class="field">
+          <label for="studentName">Full Name</label>
+          <input class="input" id="studentName" placeholder="Juan Dela Cruz" />
+        </div>
+        <div class="field">
+          <label for="studentId">Student ID</label>
+          <input class="input" id="studentId" placeholder="2026-00142" />
+        </div>
+        <button type="button" class="btn btn-primary" id="joinBtn">Join Session</button>
+      </div>
+      <div id="joinError" style="display:none;margin-top:10px;color:#b91c1c;font-size:14px;font-weight:600;"></div>
+    </section>
+
+    <section class="card" id="waitCard" style="display:none;">
+      <h2 class="card-title" id="waitTitle">Connected</h2>
+      <p id="waitDesc" style="margin:0;color:var(--text-secondary);">Waiting for the proctor to broadcast the exam...</p>
+    </section>
+
+    <section id="examArea" style="display:none;flex-direction:column;gap:16px;">
+      <div class="card">
+        <h2 class="card-title" id="examHeaderTitle">Exam</h2>
+        <div style="font-size:14px;color:var(--text-muted);" id="studentBanner"></div>
+      </div>
+      <div id="questionsContainer" style="display:flex;flex-direction:column;gap:14px;"></div>
+      <div>
+        <button type="button" class="btn btn-primary" id="submitExamBtn">Submit Exam</button>
+      </div>
+    </section>
+
+    <section id="submittedCard" style="display:none;" class="result-box"></section>
+  </main>
+
+  <script>
+    let student = null;
+    let activeExam = null;
+    let questions = [];
+    let submitted = false;
+    let timerInterval = null;
+    let secondsLeft = 0;
+
+    function esc(s) {
+      return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    async function api(path, opts = {}) {
+      const res = await fetch(`/api${path}`, {
+        headers: { 'Content-Type': 'application/json' },
+        ...opts
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+      return data;
+    }
+
+    function startTimer(minutes) {
+      if (timerInterval) return;
+      secondsLeft = (minutes || 15) * 60;
+      timerInterval = setInterval(() => {
+        if (secondsLeft > 0) secondsLeft--;
+        const m = String(Math.floor(secondsLeft / 60)).padStart(2, '0');
+        const s = String(secondsLeft % 60).padStart(2, '0');
+        document.getElementById('timerDisplay').textContent = `${m}:${s}`;
+      }, 1000);
+    }
+
+    async function syncExamState() {
+      if (!student || submitted) return;
+      const exRes = await api('/collections/exams/records?page=1&perPage=10&sort=-created');
+      activeExam = (exRes.items || [])[0] || null;
+
+      const waitCard = document.getElementById('waitCard');
+      const examArea = document.getElementById('examArea');
+
+      if (!activeExam || activeExam.status === 'draft') {
+        waitCard.style.display = 'block';
+        examArea.style.display = 'none';
+        document.getElementById('waitTitle').textContent = activeExam ? activeExam.title : 'Connected';
+        document.getElementById('waitDesc').textContent = 'Waiting for the proctor to broadcast the exam...';
+        return;
+      }
+
+      if (activeExam.status === 'ended') {
+        waitCard.style.display = 'block';
+        examArea.style.display = 'none';
+        document.getElementById('waitTitle').textContent = activeExam.title;
+        document.getElementById('waitDesc').textContent = 'This exam session has ended.';
+        return;
+      }
+
+      // Exam is live!
+      waitCard.style.display = 'none';
+      examArea.style.display = 'flex';
+      document.getElementById('examHeaderTitle').textContent = activeExam.title;
+      document.getElementById('studentBanner').textContent = `Student: ${student.name} (${student.id})`;
+      startTimer(activeExam.duration_min);
+
+      const qRes = await api('/collections/exam_questions/records?page=1&perPage=100&sort=created');
+      questions = (qRes.items || []).filter((q) => q.exam_id === activeExam.id);
+      renderQuestions();
+    }
+
+    function renderQuestions() {
+      const container = document.getElementById('questionsContainer');
+      if (container.dataset.count === String(questions.length)) return;
+      container.dataset.count = String(questions.length);
+      container.innerHTML = questions.map((q, i) => `
+        <div class="q-card">
+          <p class="q-prompt">${i + 1}. ${esc(q.prompt)}</p>
+          ${['A', 'B', 'C', 'D'].map((opt) => `
+            <label class="opt-label">
+              <input type="radio" name="q_${esc(q.id)}" value="${opt}" />
+              <span><strong>${opt}.</strong> ${esc(q['option_' + opt.toLowerCase()])}</span>
+            </label>
+          `).join('')}
+        </div>
+      `).join('');
+    }
+
+    document.getElementById('joinBtn').addEventListener('click', async () => {
+      const name = document.getElementById('studentName').value.trim();
+      const id = document.getElementById('studentId').value.trim();
+      const errEl = document.getElementById('joinError');
+      if (!name || !id) {
+        errEl.textContent = 'Enter your name and student ID.';
+        errEl.style.display = 'block';
+        return;
+      }
+      errEl.style.display = 'none';
+      student = { name, id };
+      document.getElementById('joinCard').style.display = 'none';
+
+      const es = new EventSource('/api/realtime');
+      es.addEventListener('pgpocket', (ev) => {
+        try {
+          const evt = JSON.parse(ev.data);
+          if (evt.collection === 'exams' || evt.collection === 'exam_questions') {
+            syncExamState();
+          }
+        } catch {}
+      });
+      await syncExamState();
+    });
+
+    document.getElementById('submitExamBtn').addEventListener('click', async () => {
+      if (!activeExam || !student || submitted) return;
+      let score = 0;
+      for (const q of questions) {
+        const picked = document.querySelector(`input[name="q_${q.id}"]:checked`);
+        if (picked && picked.value === q.correct) score++;
+      }
+      await api('/collections/exam_submissions/records', {
+        method: 'POST',
+        body: JSON.stringify({
+          exam_id: activeExam.id,
+          student_name: student.name,
+          student_id: student.id,
+          score,
+          total: questions.length
+        })
+      });
+      submitted = true;
+      document.getElementById('examArea').style.display = 'none';
+      const box = document.getElementById('submittedCard');
+      box.style.display = 'block';
+      box.textContent = `Exam submitted! Your score: ${score} / ${questions.length}`;
+    });
+  </script>
+</body>
+</html>
