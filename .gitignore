@@ -1,0 +1,22 @@
+# Environment files (keep .env.example tracked)
+.env
+.env.*
+!.env.example
+pgpocket.env
+
+# Rust build & packaging artifacts
+pgpocket/target/
+pgpocket/dist/
+pgpocket/vendor/
+pgpocket/pg_data/
+pgpocket/*.log
+
+# Node.js & PgPocket Cloud runtime state
+pgpocket-cloud/node_modules/
+pgpocket-cloud/cloud_data/
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

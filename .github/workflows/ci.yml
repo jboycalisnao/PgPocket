@@ -1,0 +1,36 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  rust-check:
+    name: PgPocket (Rust)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: pgpocket
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: pgpocket
+      - run: cargo check --all-targets
+      - run: cargo test
+
+  cloud-check:
+    name: PgPocket Cloud (Node.js)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: pgpocket-cloud
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: node --check index.js

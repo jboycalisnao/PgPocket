@@ -1,0 +1,772 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PgPocket — Single-Executable Backend Powered by PostgreSQL</title>
+  <link rel="icon" type="image/svg+xml" href="./assets/logo.svg" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a href="#top" class="brand">
+        <img src="./assets/logo.svg" alt="PgPocket logo" />
+        <span>PgPocket</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a href="#architecture">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+          Architecture
+        </a>
+        <a href="#features">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+          Features
+        </a>
+        <a href="#admin-ui">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+          Admin UI
+        </a>
+        <a href="#api">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+          REST API
+        </a>
+        <a href="#quickstart">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+          Quick Start
+        </a>
+        <a href="./branding.html">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5"/><circle cx="17.5" cy="10.5" r=".5"/><circle cx="8.5" cy="7.5" r=".5"/><circle cx="6.5" cy="12.5" r=".5"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>
+          Branding
+        </a>
+      </nav>
+      <div class="header-actions">
+        <a href="#admin-ui" class="btn btn-outline">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+          Admin UI
+        </a>
+        <a href="#quickstart" class="btn btn-primary">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+          Get Started
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- Hero -->
+    <section class="hero">
+      <div class="hero-grid">
+        <div>
+          <h1 class="hero-title">Single-executable backend powered by PostgreSQL</h1>
+          <p class="hero-lead">
+            PgPocket bundles dynamic PostgreSQL collections, Argon2 + JWT authentication,
+            realtime SSE events, file storage, and an embedded Admin UI into one lightweight Rust binary.
+          </p>
+
+          <div class="hero-mascot-spotlight">
+            <div
+              class="hero-mascot"
+              id="heroMascot"
+              tabindex="0"
+              role="button"
+              aria-label="Interact with PgPocket mascot"
+              data-mascot-host
+            ></div>
+            <div class="hero-mascot-meta">
+              <div class="hero-mascot-title">Meet Pocket, the PgPocket Mascot</div>
+              <p class="hero-mascot-tip" id="heroMascotBubble" role="status" aria-live="polite">
+                Move your cursor to watch me follow along, or click me for PgPocket tips.
+              </p>
+              <button type="button" class="btn btn-outline btn-sm" id="heroMascotTipBtn">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                Next Tip
+              </button>
+            </div>
+          </div>
+
+          <div class="hero-actions">
+            <a href="#quickstart" class="btn btn-primary">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+              Run Locally
+            </a>
+            <a href="#admin-ui" class="btn btn-outline">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+              Explore Admin UI
+            </a>
+          </div>
+          <div class="cli-snippet">
+            <div class="cli-left">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+              <code id="heroCli">.\dist\pgpocket.exe serve --http 127.0.0.1:8090</code>
+            </div>
+            <button type="button" class="copy-btn" data-copy="heroCli">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              <span>Copy</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="preview-window">
+          <div class="preview-bar">
+            <span class="preview-bar-left">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+              <span class="preview-url">http://127.0.0.1:8090/_/</span>
+            </span>
+            <span>Admin UI</span>
+          </div>
+          <img
+            src="./assets/screenshots/admin-collections.png"
+            alt="PgPocket Admin UI Collections view"
+            data-lightbox="collections"
+          />
+        </div>
+      </div>
+    </section>
+
+    <!-- Architecture & Mascot -->
+    <section id="architecture" class="section">
+      <div class="section-inner">
+        <div class="section-header">
+          <div class="section-header-icon" aria-hidden="true">
+            <svg class="icon-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+          </div>
+          <h2 class="section-title">How PgPocket Works</h2>
+        </div>
+
+        <div class="arch-grid">
+          <div class="mascot-card">
+            <div
+              class="mascot-card-stage"
+              id="archMascot"
+              tabindex="0"
+              role="button"
+              aria-label="Step through PgPocket architecture"
+              data-mascot-host
+            ></div>
+            <div class="mascot-card-title" id="archMascotTitle">Pocket-Sized Postgres</div>
+            <div class="mascot-card-desc" id="archMascotDesc">Click the mascot or Step Through to explore how requests flow.</div>
+            <div class="mascot-card-actions">
+              <button type="button" class="btn btn-outline btn-sm" id="mascotStepBtn">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                Step Through
+              </button>
+              <button type="button" class="btn btn-outline btn-sm" id="mascotResetBtn">Reset</button>
+            </div>
+          </div>
+
+          <div class="flow-steps">
+            <article class="flow-card" data-flow-step="0">
+              <div class="flow-step-head">
+                <div class="flow-step-icon" aria-hidden="true">
+                  <svg class="icon-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+                </div>
+                <h3>1. Client &amp; Admin UI</h3>
+              </div>
+              <p>Connect web or mobile apps via REST + SSE, or manage schemas and data from the built-in <code>/_/</code> dashboard.</p>
+            </article>
+
+            <article class="flow-card" data-flow-step="1">
+              <div class="flow-step-head">
+                <div class="flow-step-icon" aria-hidden="true">
+                  <svg class="icon-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                </div>
+                <h3>2. Axum Engine</h3>
+              </div>
+              <p>Handles JWT verification, collection access rules, batch requests, file uploads, and live SSE broadcasts.</p>
+            </article>
+
+            <article class="flow-card" data-flow-step="2">
+              <div class="flow-step-head">
+                <div class="flow-step-icon" aria-hidden="true">
+                  <svg class="icon-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></svg>
+                </div>
+                <h3>3. PostgreSQL</h3>
+              </div>
+              <p>Persists collections as native PostgreSQL tables with UUID keys, timestamps, JSONB, and foreign-key relations.</p>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Features -->
+    <section id="features" class="section section-subtle">
+      <div class="section-inner">
+        <div class="section-header">
+          <div class="section-header-icon" aria-hidden="true">
+            <svg class="icon-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+          </div>
+          <h2 class="section-title">Core Capabilities</h2>
+        </div>
+        <div class="features-grid">
+          <article class="feature-card">
+            <div class="feature-icon" aria-hidden="true">
+              <svg class="icon-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></svg>
+            </div>
+            <h3>Embedded or External PostgreSQL</h3>
+            <p>Run zero-setup with an embedded portable PostgreSQL runtime or connect to any external server via <code>--database-url</code>.</p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon" aria-hidden="true">
+              <svg class="icon-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h18v18H3z"/><path d="M3 9h18"/><path d="M9 21V9"/></svg>
+            </div>
+            <h3>Dynamic Collections</h3>
+            <p>Create and alter base, auth, or view collections backed by native PostgreSQL tables with <code>uuid</code>, <code>text</code>, <code>jsonb</code>, and relation fields.</p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon" aria-hidden="true">
+              <svg class="icon-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+            </div>
+            <h3>Realtime SSE</h3>
+            <p>Subscribe to <code>/api/realtime</code> to stream record <code>create</code>, <code>update</code>, and <code>delete</code> events over Server-Sent Events.</p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon" aria-hidden="true">
+              <svg class="icon-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            </div>
+            <h3>Argon2 &amp; JWT Auth</h3>
+            <p>Built-in superuser and auth-collection endpoints using Argon2 password hashing and configurable HS256 JWT tokens.</p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon" aria-hidden="true">
+              <svg class="icon-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+            </div>
+            <h3>Files &amp; JSON Backups</h3>
+            <p>Upload and serve collection record files at <code>/api/files</code> and generate downloadable database snapshots from the Admin UI.</p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon" aria-hidden="true">
+              <svg class="icon-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+            </div>
+            <h3>SQL Console &amp; Logs</h3>
+            <p>Inspect live API request logs with latency timings and run queries directly against PostgreSQL inside the embedded dashboard.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Admin UI Showcase -->
+    <section id="admin-ui" class="section">
+      <div class="section-inner">
+        <div class="section-header">
+          <div class="section-header-icon" aria-hidden="true">
+            <svg class="icon-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+          </div>
+          <h2 class="section-title">Admin UI Tour</h2>
+        </div>
+
+        <div class="showcase-tabs" role="tablist" aria-label="Admin UI views">
+          <button type="button" class="tab-btn active" data-shot="collections" role="tab" aria-selected="true">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h18v18H3z"/><path d="M3 9h18"/><path d="M9 21V9"/></svg>
+            Collections
+          </button>
+          <button type="button" class="tab-btn" data-shot="schema" role="tab" aria-selected="false">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M13 6h3a2 2 0 0 1 2 2v7"/><line x1="6" y1="9" x2="6" y2="21"/></svg>
+            Schema Overview
+          </button>
+          <button type="button" class="tab-btn" data-shot="logs" role="tab" aria-selected="false">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+            API Logs
+          </button>
+          <button type="button" class="tab-btn" data-shot="settings" role="tab" aria-selected="false">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+            Settings
+          </button>
+          <button type="button" class="tab-btn" data-shot="login" role="tab" aria-selected="false">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            Superuser Login
+          </button>
+        </div>
+
+        <div class="showcase-stage">
+          <div class="preview-bar">
+            <span class="preview-bar-left">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+              <span class="preview-url" id="stageUrl">http://127.0.0.1:8090/_/#collections</span>
+            </span>
+            <span class="preview-bar-left">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+              <span>Click image to enlarge</span>
+            </span>
+          </div>
+          <img
+            id="stageImg"
+            src="./assets/screenshots/admin-collections.png"
+            alt="PgPocket Admin UI Collections view"
+            style="display:block;width:100%;height:auto;cursor:zoom-in;"
+          />
+          <div class="showcase-caption">
+            <div class="showcase-caption-title" id="stageTitle">Collections &amp; Records</div>
+            <div class="showcase-caption-desc" id="stageDesc">Browse collections, inspect record rows, create fields, and manage API access rules.</div>
+          </div>
+        </div>
+
+        <div class="thumb-strip">
+          <button type="button" class="thumb-card active" data-shot="collections">
+            <img src="./assets/screenshots/admin-collections.png" alt="Collections view thumbnail" />
+            <div class="thumb-label">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h18v18H3z"/><path d="M3 9h18"/><path d="M9 21V9"/></svg>
+              Collections
+            </div>
+          </button>
+          <button type="button" class="thumb-card" data-shot="schema">
+            <img src="./assets/screenshots/admin-schema.png" alt="Schema Overview thumbnail" />
+            <div class="thumb-label">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M13 6h3a2 2 0 0 1 2 2v7"/><line x1="6" y1="9" x2="6" y2="21"/></svg>
+              Schema Overview
+            </div>
+          </button>
+          <button type="button" class="thumb-card" data-shot="logs">
+            <img src="./assets/screenshots/admin-logs.png" alt="API Logs thumbnail" />
+            <div class="thumb-label">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+              API Logs
+            </div>
+          </button>
+          <button type="button" class="thumb-card" data-shot="settings">
+            <img src="./assets/screenshots/admin-settings.png" alt="Settings thumbnail" />
+            <div class="thumb-label">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+              Settings
+            </div>
+          </button>
+          <button type="button" class="thumb-card" data-shot="login">
+            <img src="./assets/screenshots/admin-login.png" alt="Superuser Login thumbnail" />
+            <div class="thumb-label">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+              Superuser Login
+            </div>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- API Overview -->
+    <section id="api" class="section section-subtle">
+      <div class="section-inner">
+        <div class="section-header">
+          <div class="section-header-icon" aria-hidden="true">
+            <svg class="icon-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+          </div>
+          <h2 class="section-title">REST API Endpoints</h2>
+        </div>
+        <table class="endpoints-table">
+          <thead>
+            <tr>
+              <th>Method</th>
+              <th>Endpoint</th>
+              <th>Description</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="method-badge">GET</span></td>
+              <td><code>/api/health</code></td>
+              <td>Server health check and admin initialization status</td>
+            </tr>
+            <tr>
+              <td><span class="method-badge">POST</span></td>
+              <td><code>/api/admins/auth-with-password</code></td>
+              <td>Authenticate a superuser and return a JWT token</td>
+            </tr>
+            <tr>
+              <td><span class="method-badge">GET / POST</span></td>
+              <td><code>/api/collections/{name}/records</code></td>
+              <td>List paginated records or create a new record</td>
+            </tr>
+            <tr>
+              <td><span class="method-badge">GET / PATCH / DELETE</span></td>
+              <td><code>/api/collections/{name}/records/{id}</code></td>
+              <td>Fetch, update, or delete a single record by UUID</td>
+            </tr>
+            <tr>
+              <td><span class="method-badge">GET</span></td>
+              <td><code>/api/realtime</code></td>
+              <td>Server-Sent Events stream for collection record changes</td>
+            </tr>
+            <tr>
+              <td><span class="method-badge">POST</span></td>
+              <td><code>/api/batch</code></td>
+              <td>Execute multiple API requests in a single batch call</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Quick Start -->
+    <section id="quickstart" class="section">
+      <div class="section-inner">
+        <div class="section-header">
+          <div class="section-header-icon" aria-hidden="true">
+            <svg class="icon-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+          </div>
+          <h2 class="section-title">Quick Start</h2>
+        </div>
+        <div class="two-col">
+          <div class="code-card">
+            <div class="code-card-head">
+              <span class="code-card-title">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="8" rx="2" ry="2"/><rect x="2" y="14" width="20" height="8" rx="2" ry="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>
+                Embedded PostgreSQL (Zero Setup)
+              </span>
+              <button type="button" class="copy-btn" data-copy="qsEmbedded">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                <span>Copy</span>
+              </button>
+            </div>
+            <pre><code id="qsEmbedded"># Start with embedded PostgreSQL on port 5433
+.\dist\pgpocket.exe serve
+
+# Create or update an admin superuser
+.\dist\pgpocket.exe superuser upsert admin@example.com yourpassword</code></pre>
+          </div>
+          <div class="code-card">
+            <div class="code-card-head">
+              <span class="code-card-title">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></svg>
+                External PostgreSQL Server
+              </span>
+              <button type="button" class="copy-btn" data-copy="qsExternal">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                <span>Copy</span>
+              </button>
+            </div>
+            <pre><code id="qsExternal"># Connect to an existing PostgreSQL instance
+.\dist\pgpocket.exe serve `
+  --http 0.0.0.0:8090 `
+  --database-url postgres://postgres:postgres@localhost:5432/pgpocket</code></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    &copy; 2026 PgPocket. All rights reserved.
+  </footer>
+
+  <!-- Lightbox Modal -->
+  <div class="modal-backdrop" id="lightboxModal" role="dialog" aria-modal="true" aria-labelledby="lightboxTitle">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 class="modal-title" id="lightboxTitle">Admin UI Preview</h3>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-outline btn-sm" id="prevLightbox">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+            Previous
+          </button>
+          <button type="button" class="btn btn-outline btn-sm" id="nextLightbox">
+            Next
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+          </button>
+          <button type="button" class="btn btn-outline btn-sm" id="closeLightbox">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            Close
+          </button>
+        </div>
+      </div>
+      <div class="modal-body">
+        <img id="lightboxImg" src="" alt="Enlarged Admin UI screenshot" />
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SHOT_KEYS = ['collections', 'schema', 'logs', 'settings', 'login'];
+    const SHOTS = {
+      collections: {
+        src: './assets/screenshots/admin-collections.png',
+        title: 'Collections & Records',
+        desc: 'Browse collections, inspect record rows, create fields, and manage API access rules.',
+        url: 'http://127.0.0.1:8090/_/#collections'
+      },
+      schema: {
+        src: './assets/screenshots/admin-schema.png',
+        title: 'Schema Overview',
+        desc: 'Inspect collection schemas, field types, relations, and PostgreSQL column mappings.',
+        url: 'http://127.0.0.1:8090/_/#schema'
+      },
+      logs: {
+        src: './assets/screenshots/admin-logs.png',
+        title: 'API Request Logs',
+        desc: 'Monitor HTTP methods, endpoints, response codes, and execution latency in milliseconds.',
+        url: 'http://127.0.0.1:8090/_/#logs'
+      },
+      settings: {
+        src: './assets/screenshots/admin-settings.png',
+        title: 'Application Settings',
+        desc: 'Configure application metadata, JWT token duration, batching, rate limits, SMTP, and S3.',
+        url: 'http://127.0.0.1:8090/_/#settings'
+      },
+      login: {
+        src: './assets/screenshots/admin-login.png',
+        title: 'Superuser Authentication',
+        desc: 'Sign in with Argon2-verified superuser credentials to access the embedded Admin UI.',
+        url: 'http://127.0.0.1:8090/_/'
+      }
+    };
+
+    let currentShotKey = 'collections';
+    const stageImg = document.getElementById('stageImg');
+    const stageTitle = document.getElementById('stageTitle');
+    const stageDesc = document.getElementById('stageDesc');
+    const stageUrl = document.getElementById('stageUrl');
+
+    function selectShot(key) {
+      const shot = SHOTS[key];
+      if (!shot) return;
+      currentShotKey = key;
+      stageImg.src = shot.src;
+      stageImg.alt = shot.title;
+      stageTitle.textContent = shot.title;
+      stageDesc.textContent = shot.desc;
+      stageUrl.textContent = shot.url;
+
+      document.querySelectorAll('[data-shot]').forEach((el) => {
+        const active = el.getAttribute('data-shot') === key;
+        el.classList.toggle('active', active);
+        if (el.getAttribute('role') === 'tab') {
+          el.setAttribute('aria-selected', String(active));
+        }
+      });
+    }
+
+    document.querySelectorAll('[data-shot]').forEach((el) => {
+      el.addEventListener('click', () => selectShot(el.getAttribute('data-shot')));
+    });
+
+    // Copy CLI snippets
+    document.querySelectorAll('[data-copy]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const target = document.getElementById(btn.getAttribute('data-copy'));
+        const label = btn.querySelector('span');
+        if (!target || !label) return;
+        await navigator.clipboard.writeText(target.textContent.trim());
+        label.textContent = 'Copied';
+        setTimeout(() => { label.textContent = 'Copy'; }, 1500);
+      });
+    });
+
+    // Lightbox modal with Prev/Next navigation
+    const modal = document.getElementById('lightboxModal');
+    const lightboxImg = document.getElementById('lightboxImg');
+    const lightboxTitle = document.getElementById('lightboxTitle');
+
+    function openLightbox(key) {
+      const shot = SHOTS[key] || SHOTS[currentShotKey];
+      currentShotKey = key || currentShotKey;
+      lightboxImg.src = shot.src;
+      lightboxTitle.textContent = 'PgPocket Admin UI — ' + shot.title;
+      modal.classList.add('open');
+    }
+
+    function stepLightbox(delta) {
+      const idx = SHOT_KEYS.indexOf(currentShotKey);
+      const nextIdx = (idx + delta + SHOT_KEYS.length) % SHOT_KEYS.length;
+      const nextKey = SHOT_KEYS[nextIdx];
+      selectShot(nextKey);
+      openLightbox(nextKey);
+    }
+
+    stageImg.addEventListener('click', () => openLightbox(currentShotKey));
+    document.querySelectorAll('[data-lightbox]').forEach((img) => {
+      img.addEventListener('click', () => openLightbox(img.getAttribute('data-lightbox')));
+    });
+    document.getElementById('prevLightbox').addEventListener('click', () => stepLightbox(-1));
+    document.getElementById('nextLightbox').addEventListener('click', () => stepLightbox(1));
+    document.getElementById('closeLightbox').addEventListener('click', () => modal.classList.remove('open'));
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) modal.classList.remove('open');
+    });
+    document.addEventListener('keydown', (e) => {
+      if (!modal.classList.contains('open')) return;
+      if (e.key === 'Escape') modal.classList.remove('open');
+      if (e.key === 'ArrowLeft') stepLightbox(-1);
+      if (e.key === 'ArrowRight') stepLightbox(1);
+    });
+
+    // Interactive SVG Mascot: cursor-tracking eyes, blinking, ear/bolt hover, happy click reaction
+    const MASCOT_SVG = `
+      <svg class="mascot-svg" viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <g class="mascot-head-group">
+          <!-- Ears -->
+          <path class="mascot-ear-left" d="M68 62C42 46 26 68 35 95C41 112 58 112 68 100Z" fill="#606E8C" stroke="#0F172A" stroke-width="3.5" stroke-linejoin="round"/>
+          <path class="mascot-ear-left" d="M62 70C48 61 40 73 45 89C49 98 58 98 63 91Z" fill="#7D8BA8"/>
+          <path class="mascot-ear-right" d="M132 62C158 46 174 68 165 95C159 112 142 112 132 100Z" fill="#606E8C" stroke="#0F172A" stroke-width="3.5" stroke-linejoin="round"/>
+          <path class="mascot-ear-right" d="M138 70C152 61 160 73 155 89C151 98 142 98 137 91Z" fill="#7D8BA8"/>
+
+          <!-- Head & Torso -->
+          <path d="M62 116V84C62 60 79 44 100 44C121 44 138 60 138 84V116H62Z" fill="#606E8C" stroke="#0F172A" stroke-width="3.5" stroke-linejoin="round"/>
+
+          <!-- Eyes (white sclera + moving pupils) -->
+          <g class="mascot-eye-open">
+            <circle cx="84" cy="79" r="7.5" fill="#FFFFFF" stroke="#0F172A" stroke-width="2.5"/>
+            <circle class="mascot-pupil" data-cx="84" data-cy="79" cx="84" cy="79" r="3.6" fill="#0F172A"/>
+            <circle cx="116" cy="79" r="7.5" fill="#FFFFFF" stroke="#0F172A" stroke-width="2.5"/>
+            <circle class="mascot-pupil" data-cx="116" data-cy="79" cx="116" cy="79" r="3.6" fill="#0F172A"/>
+          </g>
+
+          <!-- Happy Eyes (shown on click) -->
+          <g class="mascot-eye-happy">
+            <path d="M77 80C79 74 88 74 90 80" stroke="#0F172A" stroke-width="3" stroke-linecap="round"/>
+            <path d="M110 80C112 74 121 74 123 80" stroke="#0F172A" stroke-width="3" stroke-linecap="round"/>
+          </g>
+
+          <!-- Smile & Trunk -->
+          <path d="M88 97C93 102 103 102 108 97" stroke="#0F172A" stroke-width="2.8" stroke-linecap="round"/>
+          <path d="M97 86C97 98 106 105 117 100C122 98 124 92 121 88C118 85 114 88 115 92C112 94 106 93 105 86" fill="#606E8C" stroke="#0F172A" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+
+          <!-- Left Paw on Pocket Rim -->
+          <ellipse cx="75" cy="116" rx="9" ry="6" fill="#606E8C" stroke="#0F172A" stroke-width="3"/>
+
+          <!-- Right Arm & Lightning Bolt -->
+          <path d="M132 109L145 99" stroke="#0F172A" stroke-width="8" stroke-linecap="round"/>
+          <path d="M132 109L145 99" stroke="#606E8C" stroke-width="4" stroke-linecap="round"/>
+          <path class="mascot-bolt" d="M150 74L139 92H148L144 107L158 88H149L150 74Z" fill="#EEF1F6" stroke="#0F172A" stroke-width="2.8" stroke-linejoin="round"/>
+        </g>
+
+        <!-- Database Cylinder Pocket -->
+        <path d="M54 116H146V162C146 173 125.4 181 100 181C74.6 181 54 173 54 162V116Z" fill="#FFFFFF" stroke="#0F172A" stroke-width="3.5" stroke-linejoin="round"/>
+        <ellipse cx="100" cy="116" rx="46" ry="10" fill="#EEF1F6" stroke="#0F172A" stroke-width="3.5"/>
+        <path d="M54 134C54 142 74.6 148 100 148C125.4 148 146 142 146 134" stroke="#0F172A" stroke-width="2.5"/>
+        <path d="M54 152C54 160 74.6 166 100 166C125.4 166 146 160 146 152" stroke="#0F172A" stroke-width="2.5"/>
+        <!-- Stitched Pocket Details -->
+        <path d="M62 125C73 130 127 130 138 125" stroke="#94A3B8" stroke-width="2" stroke-dasharray="4 4" stroke-linecap="round"/>
+        <path d="M62 143C73 148 127 148 138 143" stroke="#94A3B8" stroke-width="2" stroke-dasharray="4 4" stroke-linecap="round"/>
+        <path d="M62 161C73 166 127 166 138 161" stroke="#94A3B8" stroke-width="2" stroke-dasharray="4 4" stroke-linecap="round"/>
+      </svg>
+    `;
+
+    document.querySelectorAll('[data-mascot-host]').forEach((host) => {
+      host.innerHTML = MASCOT_SVG;
+    });
+
+    const mascotSvgs = Array.from(document.querySelectorAll('.mascot-svg'));
+
+    // Smooth cursor eye-tracking across the entire page
+    document.addEventListener('mousemove', (e) => {
+      for (const svg of mascotSvgs) {
+        const rect = svg.getBoundingClientRect();
+        const centerX = rect.left + rect.width / 2;
+        const centerY = rect.top + rect.height * 0.4;
+        const angle = Math.atan2(e.clientY - centerY, e.clientX - centerX);
+        const dist = Math.min(2.6, Math.hypot(e.clientX - centerX, e.clientY - centerY) / 45);
+        const dx = Math.cos(angle) * dist;
+        const dy = Math.sin(angle) * dist;
+        svg.querySelectorAll('.mascot-pupil').forEach((pupil) => {
+          const baseCx = Number(pupil.getAttribute('data-cx'));
+          const baseCy = Number(pupil.getAttribute('data-cy'));
+          pupil.setAttribute('cx', (baseCx + dx).toFixed(2));
+          pupil.setAttribute('cy', (baseCy + dy).toFixed(2));
+        });
+      }
+    });
+
+    // Natural periodic blinking
+    function scheduleBlink() {
+      const delay = 2600 + Math.random() * 2600;
+      setTimeout(() => {
+        mascotSvgs.forEach((svg) => svg.classList.add('is-blinking'));
+        setTimeout(() => {
+          mascotSvgs.forEach((svg) => svg.classList.remove('is-blinking'));
+          scheduleBlink();
+        }, 130);
+      }, delay);
+    }
+    scheduleBlink();
+
+    function triggerReaction(hostEl) {
+      const svg = hostEl.querySelector('.mascot-svg');
+      if (svg) {
+        svg.classList.add('is-happy');
+        setTimeout(() => svg.classList.remove('is-happy'), 850);
+      }
+      hostEl.classList.remove('mascot-bounce');
+      void hostEl.offsetWidth;
+      hostEl.classList.add('mascot-bounce');
+    }
+
+    const HERO_TIPS = [
+      'Zero-setup local mode runs embedded PostgreSQL on port 5433.',
+      'Use /api/realtime for live Server-Sent Events on create, update, and delete.',
+      'Pass --database-url to connect to Fly Postgres, Neon, or RDS.',
+      'Create a superuser anytime with: pgpocket.exe superuser upsert',
+      'Click any Admin UI screenshot to open the full-screen viewer.'
+    ];
+    let heroTipIdx = -1;
+    const heroMascot = document.getElementById('heroMascot');
+    const heroBubble = document.getElementById('heroMascotBubble');
+
+    function showNextHeroTip() {
+      heroTipIdx = (heroTipIdx + 1) % HERO_TIPS.length;
+      heroBubble.textContent = HERO_TIPS[heroTipIdx];
+      triggerReaction(heroMascot);
+    }
+
+    heroMascot.addEventListener('click', showNextHeroTip);
+    document.getElementById('heroMascotTipBtn').addEventListener('click', showNextHeroTip);
+    heroMascot.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        showNextHeroTip();
+      }
+    });
+
+    const ARCH_STEPS = [
+      {
+        title: 'Step 1: Client & Admin UI',
+        desc: 'Apps call /api/collections/... or open /_/ to manage data visually.'
+      },
+      {
+        title: 'Step 2: Axum Engine',
+        desc: 'Verifies JWTs, checks collection rules, and broadcasts SSE events.'
+      },
+      {
+        title: 'Step 3: PostgreSQL',
+        desc: 'Stores records in real PostgreSQL tables with UUIDs, JSONB, and relations.'
+      }
+    ];
+    let archStep = -1;
+    const archMascot = document.getElementById('archMascot');
+    const archTitle = document.getElementById('archMascotTitle');
+    const archDesc = document.getElementById('archMascotDesc');
+    const flowCards = document.querySelectorAll('[data-flow-step]');
+
+    function setArchStep(idx) {
+      archStep = idx;
+      flowCards.forEach((card) => {
+        card.classList.toggle('active', Number(card.getAttribute('data-flow-step')) === idx);
+      });
+      if (idx < 0) {
+        archTitle.textContent = 'Pocket-Sized Postgres';
+        archDesc.textContent = 'Click the mascot or Step Through to explore how requests flow.';
+      } else {
+        archTitle.textContent = ARCH_STEPS[idx].title;
+        archDesc.textContent = ARCH_STEPS[idx].desc;
+        triggerReaction(archMascot);
+      }
+    }
+
+    function nextArchStep() {
+      setArchStep((archStep + 1) % ARCH_STEPS.length);
+    }
+
+    archMascot.addEventListener('click', nextArchStep);
+    archMascot.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        nextArchStep();
+      }
+    });
+    document.getElementById('mascotStepBtn').addEventListener('click', nextArchStep);
+    document.getElementById('mascotResetBtn').addEventListener('click', () => setArchStep(-1));
+  </script>
+</body>
+</html>
