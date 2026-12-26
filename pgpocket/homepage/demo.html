@@ -1,0 +1,855 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PgPocket — Live Interactive Admin Demo</title>
+  <link rel="icon" type="image/svg+xml" href="./assets/logo.svg" />
+  <style>
+    @font-face {
+      font-family: 'Noto Sans';
+      src: url('./assets/NotoSans.woff2') format('woff2');
+      font-weight: 100 900;
+      font-style: normal;
+      font-display: swap;
+    }
+    :root {
+      --accent: #606E8C;
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-subtle: #f1f5f9;
+      --text: #0f172a;
+      --text-secondary: #334155;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+    }
+    [data-theme="dark"] {
+      --bg: #18181b;
+      --surface: #232327;
+      --surface-subtle: #1c1c20;
+      --text: #f4f4f5;
+      --text-secondary: #d4d4d8;
+      --text-muted: #a1a1aa;
+      --border: #323236;
+      --border-strong: #46464c;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Noto Sans', 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+      height: 100%;
+    }
+    button, input, select, textarea { font-family: inherit; }
+    .shell { display: flex; flex-direction: column; min-height: 100vh; width: 100%; }
+    .top-nav {
+      height: 52px;
+      background: var(--accent, #606E8C);
+      color: #ffffff;
+      padding: 0 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+    .top-nav-left, .top-nav-right { display: flex; align-items: center; gap: 8px; }
+    .brand-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 16px;
+      color: #ffffff;
+      margin-right: 10px;
+      text-decoration: none;
+    }
+    .brand-pill img { width: 24px; height: 24px; display: block; }
+    .top-tab {
+      height: 34px;
+      padding: 0 12px;
+      border-radius: 4px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: #e2e8f0;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .top-tab:hover { background: rgba(255,255,255,0.14); color: #ffffff; }
+    .top-tab.active { background: rgba(255,255,255,0.22); color: #ffffff; font-weight: 600; }
+    .nav-action-btn {
+      height: 32px;
+      padding: 0 10px;
+      border-radius: 4px;
+      border: 1px solid rgba(255,255,255,0.28);
+      background: rgba(255,255,255,0.12);
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .nav-action-btn:hover { background: rgba(255,255,255,0.22); }
+    .body-wrap { flex: 1; display: flex; min-height: 0; }
+    .sidebar {
+      width: 236px;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+    }
+    .sidebar-search { padding: 12px; border-bottom: 1px solid var(--border); }
+    .nav-section { padding: 10px; flex: 1; overflow-y: auto; }
+    .nav-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      padding: 6px 8px;
+    }
+    .col-item {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 10px;
+      border-radius: 4px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text);
+      font-size: 14px;
+      cursor: pointer;
+      text-align: left;
+      margin-bottom: 4px;
+    }
+    .col-item:hover { background: var(--surface-subtle); }
+    .col-item.active { background: var(--surface-subtle); border-color: var(--border-strong); font-weight: 600; }
+    .type-tag {
+      font-size: 11px;
+      padding: 2px 6px;
+      border-radius: 2px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+    }
+    .sidebar-foot { padding: 10px; border-top: 1px solid var(--border); }
+    .main-pane { flex: 1; min-width: 0; padding: 20px 24px; overflow: auto; }
+    .pane-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+    .pane-title { margin: 0; font-size: 18px; font-weight: 600; color: var(--text); }
+    .pane-actions { display: flex; align-items: center; gap: 8px; }
+    .input {
+      width: 100%;
+      height: 36px;
+      padding: 0 10px;
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      background: var(--surface);
+      color: var(--text);
+      font-size: 14px;
+    }
+    .input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+    .btn {
+      height: 36px;
+      padding: 0 12px;
+      border-radius: 2px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn:hover { background: var(--surface-subtle); }
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+    .btn-primary:hover { opacity: 0.92; background: var(--accent); }
+    .btn-danger {
+      color: #b91c1c;
+      border-color: #fecaca;
+      background: #fef2f2;
+    }
+    .btn-sm { height: 28px; padding: 0 8px; font-size: 12px; }
+    .table-wrap {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      overflow-x: auto;
+    }
+    table { width: 100%; border-collapse: collapse; }
+    th, td {
+      padding: 10px 14px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      font-size: 13px;
+      white-space: nowrap;
+    }
+    th {
+      background: var(--surface-subtle);
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 600;
+    }
+    tr:last-child td { border-bottom: none; }
+    tbody tr:hover { background: var(--surface-subtle); }
+    .id-chip {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      padding: 2px 6px;
+      border-radius: 2px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+    }
+    .schema-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+      gap: 16px;
+    }
+    .schema-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+    .schema-card-head {
+      padding: 10px 14px;
+      background: var(--accent);
+      color: #ffffff;
+      font-weight: 600;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .schema-field {
+      display: flex;
+      justify-content: space-between;
+      padding: 7px 14px;
+      border-bottom: 1px solid var(--border);
+      font-size: 13px;
+    }
+    .schema-field:last-child { border-bottom: none; }
+    .field-type {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+    .settings-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+    .settings-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+    }
+    .field-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+    }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.48);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: 100%;
+      max-width: 520px;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+    .modal-head {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .modal-head h3 { margin: 0; font-size: 16px; font-weight: 600; color: var(--text); }
+    .modal-body { padding: 16px; display: flex; flex-direction: column; gap: 12px; max-height: 70vh; overflow-y: auto; }
+    .modal-foot { padding: 12px 16px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 8px; }
+    pre.code-box {
+      margin: 0;
+      padding: 12px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      overflow-x: auto;
+      color: var(--text);
+    }
+    .toast {
+      position: fixed;
+      top: 64px;
+      left: 16px;
+      z-index: 60;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-left: 4px solid var(--accent);
+      border-radius: 6px;
+      padding: 10px 14px;
+      font-size: 13px;
+      color: var(--text);
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+      display: none;
+    }
+    .toast.show { display: block; }
+    @media (max-width: 760px) {
+      .body-wrap { flex-direction: column; }
+      .sidebar { width: 100%; border-right: none; border-bottom: 1px solid var(--border); }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="top-nav">
+      <div class="top-nav-left">
+        <a href="./index.html" class="brand-pill" title="Back to PgPocket Homepage">
+          <img src="./assets/logo.svg" alt="PgPocket" />
+          <span>PgPocket</span>
+        </a>
+        <button type="button" class="top-tab active" data-tab="collections">Collections</button>
+        <button type="button" class="top-tab" data-tab="schema">Schema Overview</button>
+        <button type="button" class="top-tab" data-tab="logs">Logs</button>
+        <button type="button" class="top-tab" data-tab="settings">Settings</button>
+      </div>
+      <div class="top-nav-right">
+        <button type="button" class="nav-action-btn" id="themeBtn">Theme: Light</button>
+        <button type="button" class="nav-action-btn" id="resetDemoBtn">Reset Demo</button>
+      </div>
+    </header>
+
+    <div class="body-wrap" id="appBody"></div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <div class="modal-backdrop" id="modalBackdrop" role="dialog" aria-modal="true">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 id="modalTitle">Modal</h3>
+        <button type="button" class="btn btn-sm" id="modalCloseBtn">Close</button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+      <div class="modal-foot" id="modalFoot"></div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'pgpocket_demo_v1';
+
+    function uid() {
+      return crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(16).slice(2, 10) + '-0000-4000-8000-000000000000';
+    }
+
+    function nowStr() {
+      return new Date().toLocaleString();
+    }
+
+    function createInitialState() {
+      return {
+        activeTab: 'collections',
+        activeCollection: 'posts',
+        collectionSearch: '',
+        recordSearch: '',
+        theme: 'light',
+        settings: {
+          appName: 'PgPocket',
+          appUrl: 'https://pgpocket.jboy.dev',
+          accent: '#606E8C',
+          batchEnabled: true
+        },
+        collections: [
+          {
+            name: 'users',
+            type: 'auth',
+            fields: [
+              { name: 'email', type: 'email', required: true },
+              { name: 'name', type: 'text', required: false },
+              { name: 'verified', type: 'bool', required: false }
+            ],
+            records: [
+              { id: '9a2b3c4d-1111-4000-8000-000000000001', email: 'alex@example.com', name: 'Alex Rivera', verified: true, created: '12/26/2026, 5:12:04 PM' },
+              { id: '9a2b3c4d-1111-4000-8000-000000000002', email: 'sam@example.com', name: 'Sam Chen', verified: true, created: '12/26/2026, 5:18:22 PM' }
+            ]
+          },
+          {
+            name: 'posts',
+            type: 'base',
+            fields: [
+              { name: 'title', type: 'text', required: true },
+              { name: 'slug', type: 'text', required: true },
+              { name: 'published', type: 'bool', required: false },
+              { name: 'views', type: 'number', required: false }
+            ],
+            records: [
+              { id: '6b62967b-2222-4000-8000-000000000001', title: 'Getting Started with PgPocket', slug: 'getting-started', published: true, views: 1420, created: '12/26/2026, 5:36:17 PM' },
+              { id: '7160a41c-2222-4000-8000-000000000002', title: 'PostgreSQL Realtime SSE Guide', slug: 'realtime-sse-guide', published: true, views: 890, created: '12/26/2026, 5:36:17 PM' },
+              { id: 'e5895266-2222-4000-8000-000000000003', title: 'Deploying to a Linux VPS', slug: 'deploying-linux-vps', published: false, views: 315, created: '12/26/2026, 5:36:17 PM' }
+            ]
+          },
+          {
+            name: 'projects',
+            type: 'base',
+            fields: [
+              { name: 'name', type: 'text', required: true },
+              { name: 'status', type: 'text', required: false }
+            ],
+            records: [
+              { id: 'cfc176a5-3333-4000-8000-000000000001', name: 'PgPocket Cloud', status: 'active', created: '12/26/2026, 5:36:17 PM' }
+            ]
+          }
+        ],
+        logs: [
+          { method: 'GET', path: '/api/collections/posts/records', status: 200, duration: '2 ms', ts: '12/26/2026, 5:36:23 PM' },
+          { method: 'GET', path: '/api/realtime', status: 200, duration: '0 ms', ts: '12/26/2026, 5:36:23 PM' },
+          { method: 'POST', path: '/api/admins/auth-with-password', status: 200, duration: '57 ms', ts: '12/26/2026, 5:36:17 PM' }
+        ],
+        sseEvents: []
+      };
+    }
+
+    let state = loadState();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch {}
+      return createInitialState();
+    }
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+    }
+
+    function toast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      setTimeout(() => el.classList.remove('show'), 2200);
+    }
+
+    function addLog(method, path, status = 200, sseAction = null, col = null, record = null) {
+      const ms = Math.floor(Math.random() * 4) + 1;
+      state.logs.unshift({ method, path, status, duration: `${ms} ms`, ts: nowStr() });
+      if (state.logs.length > 40) state.logs.pop();
+      if (sseAction && col) {
+        state.sseEvents.unshift({ action: sseAction, collection: col, id: record?.id?.slice(0, 8) || '', ts: nowStr() });
+        if (state.sseEvents.length > 20) state.sseEvents.pop();
+      }
+      saveState();
+    }
+
+    function applyThemeAndAccent() {
+      document.documentElement.setAttribute('data-theme', state.theme);
+      document.documentElement.style.setProperty('--accent', state.settings.accent || '#606E8C');
+      document.getElementById('themeBtn').textContent = `Theme: ${state.theme === 'dark' ? 'Dark' : 'Light'}`;
+    }
+
+    function openModal(title, bodyHtml, footHtml) {
+      document.getElementById('modalTitle').textContent = title;
+      document.getElementById('modalBody').innerHTML = bodyHtml;
+      document.getElementById('modalFoot').innerHTML = footHtml;
+      document.getElementById('modalBackdrop').classList.add('open');
+    }
+
+    function closeModal() {
+      document.getElementById('modalBackdrop').classList.remove('open');
+    }
+
+    document.getElementById('modalCloseBtn').addEventListener('click', closeModal);
+    document.getElementById('modalBackdrop').addEventListener('click', (e) => {
+      if (e.target.id === 'modalBackdrop') closeModal();
+    });
+
+    function esc(val) {
+      return String(val ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    function getActiveCol() {
+      return state.collections.find((c) => c.name === state.activeCollection) || state.collections[0];
+    }
+
+    function renderCollectionsTab() {
+      const col = getActiveCol();
+      const filteredCols = state.collections.filter((c) => c.name.toLowerCase().includes(state.collectionSearch.toLowerCase()));
+      const q = state.recordSearch.toLowerCase();
+      const rows = col.records.filter((r) => !q || JSON.stringify(r).toLowerCase().includes(q));
+
+      return `
+        <aside class="sidebar">
+          <div class="sidebar-search">
+            <input class="input" id="colSearchInput" placeholder="Search collections..." value="${esc(state.collectionSearch)}" />
+          </div>
+          <div class="nav-section">
+            <div class="nav-label">Collections</div>
+            ${filteredCols.map((c) => `
+              <button type="button" class="col-item ${c.name === col.name ? 'active' : ''}" data-select-col="${esc(c.name)}">
+                <span>${esc(c.name)}</span>
+                <span class="type-tag">${esc(c.type)}</span>
+              </button>
+            `).join('')}
+          </div>
+          <div class="sidebar-foot">
+            <button type="button" class="btn" style="width:100%;justify-content:center;" id="newColBtn">+ New collection</button>
+          </div>
+        </aside>
+        <main class="main-pane">
+          <div class="pane-head">
+            <h2 class="pane-title">Collections / ${esc(col.name)}</h2>
+            <div class="pane-actions">
+              <button type="button" class="btn" id="apiPreviewBtn">&lt;/&gt; API preview</button>
+              <button type="button" class="btn btn-primary" id="newRecordBtn">+ New record</button>
+            </div>
+          </div>
+          <div style="margin-bottom:14px;">
+            <input class="input" id="recordSearchInput" placeholder="Search term or filter..." value="${esc(state.recordSearch)}" />
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>id</th>
+                  ${col.fields.map((f) => `<th>${esc(f.name)}</th>`).join('')}
+                  <th>created</th>
+                  <th>actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${rows.length === 0 ? `<tr><td colspan="${col.fields.length + 3}" style="color:var(--text-muted);text-align:center;padding:24px;">No records found</td></tr>` : rows.map((r) => `
+                  <tr>
+                    <td><span class="id-chip">${esc(r.id.slice(0, 8))}</span></td>
+                    ${col.fields.map((f) => `<td>${esc(r[f.name] ?? '')}</td>`).join('')}
+                    <td>${esc(r.created)}</td>
+                    <td>
+                      <button type="button" class="btn btn-sm" data-edit-rec="${esc(r.id)}">Edit</button>
+                      <button type="button" class="btn btn-sm btn-danger" data-del-rec="${esc(r.id)}">Delete</button>
+                    </td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+          <div style="margin-top:10px;font-size:12px;color:var(--text-muted);">Total: ${rows.length} ${rows.length === 1 ? 'record' : 'records'}</div>
+        </main>
+      `;
+    }
+
+    function renderSchemaTab() {
+      return `
+        <main class="main-pane">
+          <div class="pane-head">
+            <h2 class="pane-title">Collections overview</h2>
+          </div>
+          <div class="schema-grid">
+            ${state.collections.map((c) => `
+              <div class="schema-card">
+                <div class="schema-card-head">
+                  <span>${esc(c.name)}</span>
+                  <span style="font-size:11px;opacity:0.85;">${esc(c.type)}</span>
+                </div>
+                <div class="schema-field"><span>id</span><span class="field-type">uuid</span></div>
+                ${c.fields.map((f) => `<div class="schema-field"><span>${esc(f.name)}</span><span class="field-type">${esc(f.type)}</span></div>`).join('')}
+                <div class="schema-field"><span>created</span><span class="field-type">date</span></div>
+              </div>
+            `).join('')}
+          </div>
+        </main>
+      `;
+    }
+
+    function renderLogsTab() {
+      return `
+        <main class="main-pane">
+          <div class="pane-head">
+            <h2 class="pane-title">API Logs</h2>
+            <button type="button" class="btn" id="refreshLogsBtn">Refresh</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Method</th><th>Path</th><th>Status</th><th>Duration</th><th>Timestamp</th></tr>
+              </thead>
+              <tbody>
+                ${state.logs.map((l) => `
+                  <tr>
+                    <td><span class="id-chip">${esc(l.method)}</span></td>
+                    <td><code>${esc(l.path)}</code></td>
+                    <td>${esc(l.status)}</td>
+                    <td>${esc(l.duration)}</td>
+                    <td>${esc(l.ts)}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </main>
+      `;
+    }
+
+    function renderSettingsTab() {
+      return `
+        <main class="main-pane">
+          <div class="pane-head">
+            <h2 class="pane-title">Settings / Application</h2>
+          </div>
+          <div class="settings-card">
+            <div class="settings-grid">
+              <div>
+                <label class="field-label" for="setAppName">Application name</label>
+                <input class="input" id="setAppName" value="${esc(state.settings.appName)}" />
+              </div>
+              <div>
+                <label class="field-label" for="setAppUrl">Application URL</label>
+                <input class="input" id="setAppUrl" value="${esc(state.settings.appUrl)}" />
+              </div>
+              <div>
+                <label class="field-label" for="setAccent">Accent color</label>
+                <input class="input" id="setAccent" value="${esc(state.settings.accent)}" />
+              </div>
+            </div>
+            <div style="margin-top:14px;display:flex;justify-content:flex-end;">
+              <button type="button" class="btn btn-primary" id="saveSettingsBtn">Save changes</button>
+            </div>
+          </div>
+
+          <div class="settings-card">
+            <h3 style="margin:0 0 10px 0;font-size:15px;">Realtime SSE Stream (/api/realtime)</h3>
+            ${state.sseEvents.length === 0
+              ? '<div style="color:var(--text-muted);font-size:13px;">Create, edit, or delete a record in Collections to see live simulated events here.</div>'
+              : `<div class="table-wrap"><table><thead><tr><th>Time</th><th>Action</th><th>Collection</th><th>Record</th></tr></thead><tbody>${
+                  state.sseEvents.map((e) => `<tr><td>${esc(e.ts)}</td><td><span class="id-chip">${esc(e.action)}</span></td><td>${esc(e.collection)}</td><td><code>${esc(e.id)}</code></td></tr>`).join('')
+                }</tbody></table></div>`
+            }
+          </div>
+        </main>
+      `;
+    }
+
+    function render() {
+      applyThemeAndAccent();
+      document.querySelectorAll('.top-tab').forEach((btn) => {
+        btn.classList.toggle('active', btn.getAttribute('data-tab') === state.activeTab);
+      });
+
+      const body = document.getElementById('appBody');
+      if (state.activeTab === 'collections') body.innerHTML = renderCollectionsTab();
+      else if (state.activeTab === 'schema') body.innerHTML = renderSchemaTab();
+      else if (state.activeTab === 'logs') body.innerHTML = renderLogsTab();
+      else body.innerHTML = renderSettingsTab();
+
+      bindEvents();
+    }
+
+    function bindEvents() {
+      const colSearch = document.getElementById('colSearchInput');
+      if (colSearch) {
+        colSearch.addEventListener('input', (e) => {
+          state.collectionSearch = e.target.value;
+          render();
+          const el = document.getElementById('colSearchInput');
+          if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
+        });
+      }
+
+      const recSearch = document.getElementById('recordSearchInput');
+      if (recSearch) {
+        recSearch.addEventListener('input', (e) => {
+          state.recordSearch = e.target.value;
+          render();
+          const el = document.getElementById('recordSearchInput');
+          if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
+        });
+      }
+
+      document.querySelectorAll('[data-select-col]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.activeCollection = btn.getAttribute('data-select-col');
+          state.recordSearch = '';
+          addLog('GET', `/api/collections/${state.activeCollection}/records`, 200);
+          render();
+        });
+      });
+
+      const newColBtn = document.getElementById('newColBtn');
+      if (newColBtn) {
+        newColBtn.addEventListener('click', () => {
+          openModal(
+            'New collection',
+            `<div><label class="field-label">Collection name</label><input class="input" id="newColName" placeholder="e.g. tasks" /></div>
+             <div><label class="field-label">Initial text field</label><input class="input" id="newColField" value="title" /></div>`,
+            `<button type="button" class="btn btn-primary" id="confirmNewCol">Create collection</button>`
+          );
+          document.getElementById('confirmNewCol').addEventListener('click', () => {
+            const name = document.getElementById('newColName').value.trim().toLowerCase().replace(/[^a-z0-9_]/g, '');
+            const field = document.getElementById('newColField').value.trim().toLowerCase().replace(/[^a-z0-9_]/g, '') || 'title';
+            if (!name) return;
+            if (state.collections.some((c) => c.name === name)) {
+              toast('Collection already exists');
+              return;
+            }
+            state.collections.push({ name, type: 'base', fields: [{ name: field, type: 'text', required: true }], records: [] });
+            state.activeCollection = name;
+            addLog('POST', '/api/collections', 201);
+            closeModal();
+            toast(`Created collection "${name}"`);
+            render();
+          });
+        });
+      }
+
+      const apiBtn = document.getElementById('apiPreviewBtn');
+      if (apiBtn) {
+        apiBtn.addEventListener('click', () => {
+          const col = getActiveCol();
+          const code = `// List ${col.name} records\nconst res = await fetch('${state.settings.appUrl}/api/collections/${col.name}/records');\nconst data = await res.json();`;
+          openModal(`API Preview — ${col.name}`, `<pre class="code-box">${esc(code)}</pre>`, '');
+        });
+      }
+
+      const newRecBtn = document.getElementById('newRecordBtn');
+      if (newRecBtn) {
+        newRecBtn.addEventListener('click', () => openRecordEditor(null));
+      }
+
+      document.querySelectorAll('[data-edit-rec]').forEach((btn) => {
+        btn.addEventListener('click', () => openRecordEditor(btn.getAttribute('data-edit-rec')));
+      });
+
+      document.querySelectorAll('[data-del-rec]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const col = getActiveCol();
+          const id = btn.getAttribute('data-del-rec');
+          const rec = col.records.find((r) => r.id === id);
+          col.records = col.records.filter((r) => r.id !== id);
+          addLog('DELETE', `/api/collections/${col.name}/records/${id}`, 200, 'delete', col.name, rec);
+          toast('Record deleted');
+          render();
+        });
+      });
+
+      const refreshLogsBtn = document.getElementById('refreshLogsBtn');
+      if (refreshLogsBtn) {
+        refreshLogsBtn.addEventListener('click', () => {
+          toast('Logs refreshed');
+          render();
+        });
+      }
+
+      const saveSettingsBtn = document.getElementById('saveSettingsBtn');
+      if (saveSettingsBtn) {
+        saveSettingsBtn.addEventListener('click', () => {
+          state.settings.appName = document.getElementById('setAppName').value.trim() || 'PgPocket';
+          state.settings.appUrl = document.getElementById('setAppUrl').value.trim() || 'https://pgpocket.jboy.dev';
+          state.settings.accent = document.getElementById('setAccent').value.trim() || '#606E8C';
+          addLog('PATCH', '/api/settings', 200);
+          toast('Settings saved');
+          render();
+        });
+      }
+    }
+
+    function openRecordEditor(recordId) {
+      const col = getActiveCol();
+      const existing = recordId ? col.records.find((r) => r.id === recordId) : null;
+      const fieldsHtml = col.fields.map((f) => {
+        const val = existing ? existing[f.name] : (f.type === 'bool' ? false : f.type === 'number' ? 0 : '');
+        if (f.type === 'bool') {
+          return `<div><label class="field-label">${esc(f.name)} (bool)</label><select class="input" data-field="${esc(f.name)}"><option value="true" ${val ? 'selected' : ''}>true</option><option value="false" ${!val ? 'selected' : ''}>false</option></select></div>`;
+        }
+        return `<div><label class="field-label">${esc(f.name)} (${esc(f.type)})</label><input class="input" data-field="${esc(f.name)}" type="${f.type === 'number' ? 'number' : 'text'}" value="${esc(val)}" /></div>`;
+      }).join('');
+
+      openModal(
+        existing ? `Edit ${col.name} record` : `New ${col.name} record`,
+        fieldsHtml,
+        `<button type="button" class="btn btn-primary" id="saveRecordBtn">${existing ? 'Save changes' : 'Create'}</button>`
+      );
+
+      document.getElementById('saveRecordBtn').addEventListener('click', () => {
+        const payload = {};
+        col.fields.forEach((f) => {
+          const el = document.querySelector(`[data-field="${f.name}"]`);
+          if (!el) return;
+          if (f.type === 'bool') payload[f.name] = el.value === 'true';
+          else if (f.type === 'number') payload[f.name] = Number(el.value || 0);
+          else payload[f.name] = el.value;
+        });
+
+        if (existing) {
+          Object.assign(existing, payload);
+          addLog('PATCH', `/api/collections/${col.name}/records/${existing.id}`, 200, 'update', col.name, existing);
+          toast('Record updated');
+        } else {
+          const created = { id: uid(), ...payload, created: nowStr() };
+          col.records.unshift(created);
+          addLog('POST', `/api/collections/${col.name}/records`, 201, 'create', col.name, created);
+          toast('Record created');
+        }
+        closeModal();
+        render();
+      });
+    }
+
+    document.querySelectorAll('.top-tab').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.activeTab = btn.getAttribute('data-tab');
+        saveState();
+        render();
+      });
+    });
+
+    document.getElementById('themeBtn').addEventListener('click', () => {
+      state.theme = state.theme === 'dark' ? 'light' : 'dark';
+      saveState();
+      render();
+    });
+
+    document.getElementById('resetDemoBtn').addEventListener('click', () => {
+      state = createInitialState();
+      saveState();
+      toast('Demo data reset');
+      render();
+    });
+
+    render();
+  </script>
+</body>
+</html>
