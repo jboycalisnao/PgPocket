@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PgPocket — Live Interactive Admin Demo</title>
+  <title>PgPocket — Live Admin UI Demo</title>
   <link rel="icon" type="image/svg+xml" href="./assets/logo.svg" />
   <style>
     @font-face {
@@ -23,6 +23,7 @@
       --text-muted: #64748b;
       --border: #e2e8f0;
       --border-strong: #cbd5e1;
+      --auth-bg: linear-gradient(135deg, #f8fafc 0%, #eef1f6 50%, #d9e0ec 100%);
     }
     [data-theme="dark"] {
       --bg: #18181b;
@@ -33,6 +34,7 @@
       --text-muted: #a1a1aa;
       --border: #323236;
       --border-strong: #46464c;
+      --auth-bg: #18181b;
     }
     *, *::before, *::after { box-sizing: border-box; }
     html, body {
@@ -41,7 +43,7 @@
       font-family: 'Noto Sans', 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
-      font-size: 14px;
+      font-size: 16px;
       height: 100%;
     }
     button, input, select, textarea { font-family: inherit; }
@@ -54,21 +56,18 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
       flex-shrink: 0;
     }
-    .top-nav-left, .top-nav-right { display: flex; align-items: center; gap: 8px; }
+    .top-nav-left { display: flex; align-items: center; gap: 8px; }
     .brand-pill {
       display: inline-flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
       font-weight: 700;
       font-size: 16px;
       color: #ffffff;
-      margin-right: 10px;
-      text-decoration: none;
+      margin-right: 12px;
     }
-    .brand-pill img { width: 24px; height: 24px; display: block; }
     .top-tab {
       height: 34px;
       padding: 0 12px;
@@ -83,23 +82,11 @@
       align-items: center;
       gap: 6px;
     }
-    .top-tab:hover { background: rgba(255,255,255,0.14); color: #ffffff; }
-    .top-tab.active { background: rgba(255,255,255,0.22); color: #ffffff; font-weight: 600; }
-    .nav-action-btn {
-      height: 32px;
-      padding: 0 10px;
-      border-radius: 4px;
-      border: 1px solid rgba(255,255,255,0.28);
-      background: rgba(255,255,255,0.12);
-      color: #ffffff;
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    .nav-action-btn:hover { background: rgba(255,255,255,0.22); }
+    .top-tab:hover { background: rgba(255,255,255,0.12); color: #ffffff; }
+    .top-tab.active { background: rgba(255,255,255,0.2); color: #ffffff; font-weight: 600; }
     .body-wrap { flex: 1; display: flex; min-height: 0; }
     .sidebar {
-      width: 236px;
+      width: 248px;
       background: var(--surface);
       border-right: 1px solid var(--border);
       display: flex;
@@ -109,747 +96,2624 @@
     .sidebar-search { padding: 12px; border-bottom: 1px solid var(--border); }
     .nav-section { padding: 10px; flex: 1; overflow-y: auto; }
     .nav-label {
-      font-size: 11px;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
+      font-size: 12px;
+      font-weight: 600;
       color: var(--text-muted);
+      text-transform: uppercase;
       padding: 6px 8px;
     }
-    .col-item {
+    .nav-item {
       width: 100%;
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 8px;
       padding: 8px 10px;
       border-radius: 4px;
       border: 1px solid transparent;
       background: transparent;
-      color: var(--text);
+      color: var(--text-secondary);
       font-size: 14px;
+      font-weight: 500;
       cursor: pointer;
       text-align: left;
-      margin-bottom: 4px;
+      margin-bottom: 2px;
     }
-    .col-item:hover { background: var(--surface-subtle); }
-    .col-item.active { background: var(--surface-subtle); border-color: var(--border-strong); font-weight: 600; }
-    .type-tag {
-      font-size: 11px;
-      padding: 2px 6px;
-      border-radius: 2px;
-      background: var(--surface-subtle);
-      border: 1px solid var(--border);
+    .nav-item:hover { background: var(--surface-subtle); }
+    .nav-item.active { background: var(--surface-subtle); color: var(--text); font-weight: 600; border-color: var(--border); }
+    .main {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      background: var(--surface);
+      position: relative;
+      overflow: hidden;
+    }
+    .main::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320' viewBox='0 0 64 64' fill='none'%3E%3Cg opacity='0.055'%3E%3Cpath d='M18 20C18 17.7909 24.268 16 32 16C39.732 16 46 17.7909 46 20V35C46 42.732 39.732 49 32 49C24.268 49 18 42.732 18 35V20Z' stroke='%23606E8C' stroke-width='2.5' stroke-linejoin='round'/%3E%3Cellipse cx='32' cy='20' rx='14' ry='4' fill='%23606E8C' fill-opacity='0.15' stroke='%23606E8C' stroke-width='2.5'/%3E%3Cpath d='M18 28.5C18 30.7091 24.268 32.5 32 32.5C39.732 32.5 46 30.7091 46 28.5' stroke='%23606E8C' stroke-width='2' stroke-linecap='round'/%3E%3Cpath d='M26 38.5L32 43L38 38.5' stroke='%23606E8C' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/g%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: center 55%;
+      background-size: 320px 320px;
+      pointer-events: none;
+      z-index: 0;
+    }
+    .content { flex: 1; padding: 20px 24px; width: 100%; position: relative; z-index: 1; }
+    .footer {
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+      padding: 10px 24px;
+      text-align: center;
+      font-size: 12px;
       color: var(--text-muted);
+      position: relative;
+      z-index: 1;
     }
-    .sidebar-foot { padding: 10px; border-top: 1px solid var(--border); }
-    .main-pane { flex: 1; min-width: 0; padding: 20px 24px; overflow: auto; }
-    .pane-head {
+    .page-header {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      flex-wrap: wrap;
       margin-bottom: 16px;
+      flex-wrap: wrap;
     }
-    .pane-title { margin: 0; font-size: 18px; font-weight: 600; color: var(--text); }
-    .pane-actions { display: flex; align-items: center; gap: 8px; }
-    .input {
-      width: 100%;
-      height: 36px;
-      padding: 0 10px;
-      border: 1px solid var(--border-strong);
-      border-radius: 6px;
-      background: var(--surface);
+    .breadcrumb {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 18px;
+      font-weight: 600;
       color: var(--text);
-      font-size: 14px;
     }
-    .input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+    .breadcrumb-muted { color: var(--text-muted); font-weight: 400; }
+    .search-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 0 14px;
+      height: 40px;
+      margin-bottom: 14px;
+    }
+    .search-bar input {
+      flex: 1;
+      border: none;
+      background: transparent;
+      font-size: 14px;
+      color: var(--text);
+      outline: none;
+    }
     .btn {
       height: 36px;
-      padding: 0 12px;
-      border-radius: 2px;
+      padding: 0 13px;
+      border-radius: 4px;
       border: 1px solid var(--border-strong);
       background: var(--surface);
       color: var(--text);
       font-size: 13px;
-      font-weight: 600;
+      font-weight: 500;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       gap: 6px;
-    }
-    .btn:hover { background: var(--surface-subtle); }
-    .btn-primary {
-      background: var(--accent);
-      border-color: var(--accent);
-      color: #ffffff;
-    }
-    .btn-primary:hover { opacity: 0.92; background: var(--accent); }
-    .btn-danger {
-      color: #b91c1c;
-      border-color: #fecaca;
-      background: #fef2f2;
-    }
-    .btn-sm { height: 28px; padding: 0 8px; font-size: 12px; }
-    .table-wrap {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      overflow-x: auto;
-    }
-    table { width: 100%; border-collapse: collapse; }
-    th, td {
-      padding: 10px 14px;
-      text-align: left;
-      border-bottom: 1px solid var(--border);
-      font-size: 13px;
       white-space: nowrap;
     }
-    th {
-      background: var(--surface-subtle);
+    .btn:hover { background: var(--surface-subtle); }
+    .btn-primary { background: var(--accent, #606E8C); border-color: var(--accent, #606E8C); color: #ffffff; }
+    .btn-primary:hover { filter: brightness(0.9); }
+    .btn-danger { background: #dc2626; border-color: #dc2626; color: #ffffff; }
+    .btn-sm { height: 30px; padding: 0 10px; font-size: 12px; }
+    .icon-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 4px;
+      border: 1px solid transparent;
+      background: transparent;
       color: var(--text-muted);
-      font-size: 12px;
-      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
     }
-    tr:last-child td { border-bottom: none; }
-    tbody tr:hover { background: var(--surface-subtle); }
-    .id-chip {
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 12px;
-      padding: 2px 6px;
-      border-radius: 2px;
-      background: var(--surface-subtle);
-      border: 1px solid var(--border);
-    }
-    .schema-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
-      gap: 16px;
-    }
-    .schema-card {
+    .icon-btn:hover { background: var(--surface-subtle); color: var(--text); }
+    .card {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 6px;
       overflow: hidden;
     }
-    .schema-card-head {
-      padding: 10px 14px;
-      background: var(--accent);
-      color: #ffffff;
-      font-weight: 600;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-    .schema-field {
-      display: flex;
-      justify-content: space-between;
-      padding: 7px 14px;
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; text-align: left; }
+    th {
+      background: var(--surface);
       border-bottom: 1px solid var(--border);
-      font-size: 13px;
-    }
-    .schema-field:last-child { border-bottom: none; }
-    .field-type {
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      padding: 10px 12px;
       font-size: 12px;
+      font-weight: 600;
       color: var(--text-muted);
     }
-    .settings-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 18px;
-      margin-bottom: 16px;
+    td {
+      border-bottom: 1px solid var(--border);
+      padding: 10px 12px;
+      font-size: 14px;
+      color: var(--text);
     }
-    .settings-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 14px;
-    }
-    .field-label {
-      display: block;
+    tbody tr { cursor: pointer; }
+    tbody tr:hover td { background: var(--surface-subtle); }
+    .pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 4px;
       font-size: 12px;
-      font-weight: 600;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
       color: var(--text-secondary);
-      margin-bottom: 6px;
     }
+    .input, .select, .textarea {
+      width: 100%;
+      height: 38px;
+      border-radius: 6px;
+      border: 1px solid var(--border-strong);
+      padding: 0 12px;
+      font-size: 14px;
+      background: var(--surface);
+      color: var(--text);
+    }
+    .textarea { height: 96px; padding: 8px 12px; font-family: monospace; font-size: 13px; }
+    .input:focus, .select:focus, .textarea:focus { outline: none; border-color: var(--accent, #606E8C); }
+    .label { display: block; font-size: 12px; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px; }
+    .field { margin-bottom: 12px; }
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(15, 23, 42, 0.48);
-      display: none;
+      background: rgba(15, 23, 42, 0.4);
+      display: flex;
       align-items: center;
       justify-content: center;
       padding: 16px;
       z-index: 50;
     }
-    .modal-backdrop.open { display: flex; }
     .modal {
       width: 100%;
-      max-width: 520px;
+      max-width: 620px;
       background: var(--surface);
-      border: 1px solid var(--border-strong);
+      border: 1px solid var(--border);
       border-radius: 6px;
       overflow: hidden;
+      max-height: 90vh;
+      display: flex;
+      flex-direction: column;
     }
-    .modal-head {
-      padding: 12px 16px;
-      border-bottom: 1px solid var(--border);
+    .modal-header {
+      padding: 14px 18px;
       background: var(--surface);
+      border-bottom: 1px solid var(--border);
       display: flex;
       align-items: center;
       justify-content: space-between;
     }
-    .modal-head h3 { margin: 0; font-size: 16px; font-weight: 600; color: var(--text); }
-    .modal-body { padding: 16px; display: flex; flex-direction: column; gap: 12px; max-height: 70vh; overflow-y: auto; }
-    .modal-foot { padding: 12px 16px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 8px; }
-    pre.code-box {
-      margin: 0;
-      padding: 12px;
+    .modal-header h2 { margin: 0; font-size: 18px; font-weight: 600; color: var(--text); }
+    .modal-body { padding: 18px; overflow-y: auto; }
+    .modal-footer {
+      padding: 12px 18px;
       background: var(--surface-subtle);
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 12px;
-      overflow-x: auto;
-      color: var(--text);
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .toast-wrap {
+      position: fixed;
+      top: 16px;
+      left: 16px;
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
     }
     .toast {
-      position: fixed;
-      top: 64px;
-      left: 16px;
-      z-index: 60;
       background: var(--surface);
       border: 1px solid var(--border-strong);
-      border-left: 4px solid var(--accent);
+      color: var(--text);
       border-radius: 6px;
       padding: 10px 14px;
-      font-size: 13px;
+      font-size: 12px;
+      font-weight: 600;
+      min-width: 240px;
+    }
+    .toast.error { background: #fef2f2; border-color: #fecaca; color: #991b1b; }
+    .toast.success { background: #f0fdf4; border-color: #bbf7d0; color: #166534; }
+    .auth-screen {
+      position: relative;
+      overflow: hidden;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 20px 16px;
+      background: var(--auth-bg);
+    }
+    .auth-screen::before {
+      content: '';
+      position: absolute;
+      inset: -25%;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='110' height='110' viewBox='0 0 110 110' fill='none'%3E%3Cg transform='translate(23,23)' opacity='0.1'%3E%3Cpath d='M18 20C18 17.7909 24.268 16 32 16C39.732 16 46 17.7909 46 20V35C46 42.732 39.732 49 32 49C24.268 49 18 42.732 18 35V20Z' stroke='%23606E8C' stroke-width='3' stroke-linejoin='round'/%3E%3Cellipse cx='32' cy='20' rx='14' ry='4' fill='%23606E8C' fill-opacity='0.15' stroke='%23606E8C' stroke-width='3'/%3E%3Cpath d='M18 28.5C18 30.7091 24.268 32.5 32 32.5C39.732 32.5 46 30.7091 46 28.5' stroke='%23606E8C' stroke-width='2.5' stroke-linecap='round'/%3E%3Cpath d='M26 38.5L32 43L38 38.5' stroke='%23606E8C' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/g%3E%3C/svg%3E");
+      background-repeat: repeat;
+      background-size: 110px 110px;
+      transform: rotate(-15deg);
+      pointer-events: none;
+    }
+    .auth-card {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 400px;
+      padding: 24px;
+    }
+    .row-grid { display: grid; grid-template-columns: 1fr 115px 120px 55px 32px; gap: 6px; align-items: center; margin-bottom: 8px; }
+    pre.code {
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
       color: var(--text);
-      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
-      display: none;
+      border-radius: 6px;
+      padding: 12px;
+      font-size: 12px;
+      overflow-x: auto;
+      margin: 8px 0 14px;
     }
-    .toast.show { display: block; }
-    @media (max-width: 760px) {
-      .body-wrap { flex-direction: column; }
-      .sidebar { width: 100%; border-right: none; border-bottom: 1px solid var(--border); }
+    .pagination {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 12px;
+      font-size: 12px;
+      color: var(--text-muted);
     }
+    .ss-wrap { position: relative; width: 100%; }
+    .ss-input-box { position: relative; display: flex; align-items: center; }
+    .ss-input { padding-right: 28px !important; cursor: text; }
+    .ss-chevron {
+      position: absolute;
+      right: 9px;
+      pointer-events: none;
+      color: var(--text-muted);
+      font-size: 11px;
+    }
+    .ss-menu {
+      position: absolute;
+      top: calc(100% + 4px);
+      left: 0;
+      right: 0;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      max-height: 190px;
+      overflow-y: auto;
+      z-index: 80;
+    }
+    .ss-opt {
+      width: 100%;
+      padding: 8px 12px;
+      border: none;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 13px;
+      text-align: left;
+      cursor: pointer;
+      display: block;
+    }
+    .ss-opt:last-child { border-bottom: none; }
+    .ss-opt:hover { background: var(--surface-subtle); }
+    .ss-opt.selected { background: var(--surface-subtle); font-weight: 600; color: var(--text); }
+    .ss-empty { padding: 8px 12px; font-size: 12px; color: var(--text-muted); }
+    .cb-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border: none;
+      background: transparent;
+      padding: 0;
+      cursor: pointer;
+      color: var(--text);
+      font-size: 13px;
+    }
+    .cb-box {
+      width: 16px;
+      height: 16px;
+      border-radius: 2px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .cb-box.checked {
+      background: var(--accent, #606E8C);
+      border-color: var(--accent, #606E8C);
+    }
+    .acc-list {
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--surface);
+      overflow: hidden;
+      margin-bottom: 16px;
+    }
+    .acc-item { border-bottom: 1px solid var(--border); }
+    .acc-item:last-child { border-bottom: none; }
+    .acc-head {
+      width: 100%;
+      padding: 13px 16px;
+      border: none;
+      background: var(--surface);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      font-size: 14px;
+      color: var(--text);
+      text-align: left;
+    }
+    .acc-head:hover { background: var(--surface-subtle); }
+    .acc-left { display: inline-flex; align-items: center; gap: 10px; font-weight: 500; }
+    .acc-right { display: inline-flex; align-items: center; gap: 10px; }
+    .acc-body { padding: 14px 16px; background: var(--surface-subtle); border-top: 1px solid var(--border); }
+    .status-pill {
+      padding: 2px 10px;
+      border-radius: 4px;
+      font-size: 12px;
+      font-weight: 500;
+    }
+    .status-enabled { background: #dcfce7; color: #166534; }
+    .status-disabled { background: var(--surface-subtle); color: var(--text-secondary); border: 1px solid var(--border); }
+    .toggle-btn {
+      width: 40px;
+      height: 22px;
+      border-radius: 999px;
+      border: none;
+      background: var(--border-strong);
+      position: relative;
+      cursor: pointer;
+      padding: 0;
+      flex-shrink: 0;
+    }
+    .toggle-btn.on { background: var(--accent, #606E8C); }
+    .toggle-knob {
+      width: 16px;
+      height: 16px;
+      border-radius: 999px;
+      background: #ffffff;
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      transition: transform 0.15s;
+    }
+    .toggle-btn.on .toggle-knob { transform: translateX(18px); }
   </style>
-</head>
-<body>
-  <div class="shell">
-    <header class="top-nav">
-      <div class="top-nav-left">
-        <a href="./index.html" class="brand-pill" title="Back to PgPocket Homepage">
-          <img src="./assets/logo.svg" alt="PgPocket" />
-          <span>PgPocket</span>
-        </a>
-        <button type="button" class="top-tab active" data-tab="collections">Collections</button>
-        <button type="button" class="top-tab" data-tab="schema">Schema Overview</button>
-        <button type="button" class="top-tab" data-tab="logs">Logs</button>
-        <button type="button" class="top-tab" data-tab="settings">Settings</button>
-      </div>
-      <div class="top-nav-right">
-        <button type="button" class="nav-action-btn" id="themeBtn">Theme: Light</button>
-        <button type="button" class="nav-action-btn" id="resetDemoBtn">Reset Demo</button>
-      </div>
-    </header>
-
-    <div class="body-wrap" id="appBody"></div>
-  </div>
-
-  <div class="toast" id="toast"></div>
-
-  <div class="modal-backdrop" id="modalBackdrop" role="dialog" aria-modal="true">
-    <div class="modal">
-      <div class="modal-head">
-        <h3 id="modalTitle">Modal</h3>
-        <button type="button" class="btn btn-sm" id="modalCloseBtn">Close</button>
-      </div>
-      <div class="modal-body" id="modalBody"></div>
-      <div class="modal-foot" id="modalFoot"></div>
-    </div>
-  </div>
 
   <script>
-    const STORAGE_KEY = 'pgpocket_demo_v1';
+  (function () {
+    const DEMO_DB_KEY = 'pgpocket_exact_demo_db_v1';
+    const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(16).slice(2) + '-0000-4000-8000-000000000000');
+    const nowIso = () => new Date().toISOString();
 
-    function uid() {
-      return crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(16).slice(2, 10) + '-0000-4000-8000-000000000000';
-    }
-
-    function nowStr() {
-      return new Date().toLocaleString();
-    }
-
-    function createInitialState() {
+    function defaultDb() {
+      const t = nowIso();
       return {
-        activeTab: 'collections',
-        activeCollection: 'posts',
-        collectionSearch: '',
-        recordSearch: '',
-        theme: 'light',
+        admins: [
+          { id: '11111111-1111-4000-8000-000000000001', email: 'admin@pgpocket.local', created: t, updated: t }
+        ],
         settings: {
-          appName: 'PgPocket',
-          appUrl: 'https://pgpocket.jboy.dev',
-          accent: '#606E8C',
-          batchEnabled: true
+          app_name: 'PgPocket',
+          app_url: 'https://pgpocket.jboy.dev',
+          token_duration_hours: 24,
+          accent_color: '#606E8C',
+          batch_enabled: true,
+          batch_max_requests: 50,
+          batch_timeout_sec: 3,
+          batch_max_body_size: null,
+          ip_proxy_enabled: false,
+          trusted_proxy_headers: 'X-Forwarded-For',
+          ip_priority: 'Use rightmost IP',
+          rate_limit_enabled: false,
+          rate_limit_max_requests: 100,
+          rate_limit_interval_sec: 60,
+          rate_limit_rules: [
+            { label: '*:auth', max_requests: 10, interval_sec: 3, audience: 'All' },
+            { label: '*:create', max_requests: 20, interval_sec: 5, audience: 'All' },
+            { label: '/api/batch', max_requests: 3, interval_sec: 1, audience: 'All' },
+            { label: '/api/', max_requests: 300, interval_sec: 10, audience: 'All' },
+            { label: '/', max_requests: 300, interval_sec: 5, audience: 'All' }
+          ],
+          rate_limit_excluded_ips: '',
+          superuser_ips_enabled: false,
+          superuser_ips: '',
+          hide_controls: false,
+          smtp_host: '',
+          smtp_port: 587,
+          smtp_username: '',
+          smtp_password: '',
+          sender_name: 'PgPocket',
+          sender_address: 'noreply@example.com',
+          s3_enabled: false,
+          s3_endpoint: '',
+          s3_bucket: '',
+          s3_region: ''
         },
         collections: [
           {
+            id: '22222222-2222-4000-8000-000000000001',
             name: 'users',
-            type: 'auth',
-            fields: [
+            collection_type: 'auth',
+            schema: [
               { name: 'email', type: 'email', required: true },
-              { name: 'name', type: 'text', required: false },
-              { name: 'verified', type: 'bool', required: false }
+              { name: 'verified', type: 'bool', required: false },
+              { name: 'name', type: 'text', required: false }
             ],
-            records: [
-              { id: '9a2b3c4d-1111-4000-8000-000000000001', email: 'alex@example.com', name: 'Alex Rivera', verified: true, created: '12/26/2026, 5:12:04 PM' },
-              { id: '9a2b3c4d-1111-4000-8000-000000000002', email: 'sam@example.com', name: 'Sam Chen', verified: true, created: '12/26/2026, 5:18:22 PM' }
-            ]
+            list_rule: '',
+            view_rule: '',
+            create_rule: '',
+            update_rule: '',
+            delete_rule: '',
+            created: t,
+            updated: t
           },
           {
+            id: '22222222-2222-4000-8000-000000000002',
             name: 'posts',
-            type: 'base',
-            fields: [
+            collection_type: 'base',
+            schema: [
               { name: 'title', type: 'text', required: true },
               { name: 'slug', type: 'text', required: true },
               { name: 'published', type: 'bool', required: false },
-              { name: 'views', type: 'number', required: false }
+              { name: 'views', type: 'number', required: false },
+              { name: 'author', type: 'relation', required: false, target_collection: 'users' }
             ],
-            records: [
-              { id: '6b62967b-2222-4000-8000-000000000001', title: 'Getting Started with PgPocket', slug: 'getting-started', published: true, views: 1420, created: '12/26/2026, 5:36:17 PM' },
-              { id: '7160a41c-2222-4000-8000-000000000002', title: 'PostgreSQL Realtime SSE Guide', slug: 'realtime-sse-guide', published: true, views: 890, created: '12/26/2026, 5:36:17 PM' },
-              { id: 'e5895266-2222-4000-8000-000000000003', title: 'Deploying to a Linux VPS', slug: 'deploying-linux-vps', published: false, views: 315, created: '12/26/2026, 5:36:17 PM' }
-            ]
+            list_rule: '',
+            view_rule: '',
+            create_rule: null,
+            update_rule: null,
+            delete_rule: null,
+            created: t,
+            updated: t
           },
           {
+            id: '22222222-2222-4000-8000-000000000003',
             name: 'projects',
-            type: 'base',
-            fields: [
+            collection_type: 'base',
+            schema: [
               { name: 'name', type: 'text', required: true },
-              { name: 'status', type: 'text', required: false }
+              { name: 'status', type: 'text', required: false },
+              { name: 'config', type: 'json', required: false }
             ],
-            records: [
-              { id: 'cfc176a5-3333-4000-8000-000000000001', name: 'PgPocket Cloud', status: 'active', created: '12/26/2026, 5:36:17 PM' }
-            ]
+            list_rule: '',
+            view_rule: '',
+            create_rule: null,
+            update_rule: null,
+            delete_rule: null,
+            created: t,
+            updated: t
           }
         ],
-        logs: [
-          { method: 'GET', path: '/api/collections/posts/records', status: 200, duration: '2 ms', ts: '12/26/2026, 5:36:23 PM' },
-          { method: 'GET', path: '/api/realtime', status: 200, duration: '0 ms', ts: '12/26/2026, 5:36:23 PM' },
-          { method: 'POST', path: '/api/admins/auth-with-password', status: 200, duration: '57 ms', ts: '12/26/2026, 5:36:17 PM' }
+        records: {
+          users: [
+            { id: '9a2b3c4d-1111-4000-8000-000000000001', email: 'alex@example.com', verified: true, name: 'Alex Rivera', created: t, updated: t },
+            { id: '9a2b3c4d-1111-4000-8000-000000000002', email: 'sam@example.com', verified: true, name: 'Sam Chen', created: t, updated: t }
+          ],
+          posts: [
+            { id: '6b62967b-2222-4000-8000-000000000001', title: 'Dynamic Collections & Relations', slug: 'dynamic-collections', published: true, views: 640, author: '9a2b3c4d-1111-4000-8000-000000000001', created: t, updated: t },
+            { id: '7160a41c-2222-4000-8000-000000000002', title: 'Deploying to a Linux VPS', slug: 'deploying-linux-vps', published: false, views: 315, author: '9a2b3c4d-1111-4000-8000-000000000002', created: t, updated: t },
+            { id: 'e5895266-2222-4000-8000-000000000003', title: 'PostgreSQL Realtime SSE Guide', slug: 'realtime-sse-guide', published: true, views: 890, author: '9a2b3c4d-1111-4000-8000-000000000001', created: t, updated: t },
+            { id: 'cfc176a5-2222-4000-8000-000000000004', title: 'Getting Started with PgPocket', slug: 'getting-started', published: true, views: 1420, author: '9a2b3c4d-1111-4000-8000-000000000001', created: t, updated: t }
+          ],
+          projects: [
+            { id: '33333333-3333-4000-8000-000000000001', name: 'PgPocket Cloud', status: 'active', config: { region: 'global' }, created: t, updated: t }
+          ]
+        },
+        backups: [
+          { name: 'pgpocket_backup_20261226_173600.json', size: 18420, created: t }
         ],
-        sseEvents: []
+        logs: [
+          { id: 3, method: 'GET', path: '/collections/posts/records', status: 200, duration_ms: 2, created: t },
+          { id: 2, method: 'GET', path: '/realtime', status: 200, duration_ms: 0, created: t },
+          { id: 1, method: 'POST', path: '/admins/auth-with-password', status: 200, duration_ms: 57, created: t }
+        ]
       };
     }
 
-    let state = loadState();
-
-    function loadState() {
+    function loadDb() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
+        const raw = localStorage.getItem(DEMO_DB_KEY);
         if (raw) return JSON.parse(raw);
       } catch {}
-      return createInitialState();
+      const init = defaultDb();
+      localStorage.setItem(DEMO_DB_KEY, JSON.stringify(init));
+      return init;
     }
 
-    function saveState() {
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+    function saveDb(db) {
+      localStorage.setItem(DEMO_DB_KEY, JSON.stringify(db));
     }
 
-    function toast(msg) {
-      const el = document.getElementById('toast');
-      el.textContent = msg;
-      el.classList.add('show');
-      setTimeout(() => el.classList.remove('show'), 2200);
+    // Auto-authenticate demo session if not already set
+    if (!localStorage.getItem('pgpocket_token')) {
+      const db = loadDb();
+      localStorage.setItem('pgpocket_token', 'demo-jwt-token');
+      localStorage.setItem('pgpocket_admin', JSON.stringify(db.admins[0]));
     }
 
-    function addLog(method, path, status = 200, sseAction = null, col = null, record = null) {
-      const ms = Math.floor(Math.random() * 4) + 1;
-      state.logs.unshift({ method, path, status, duration: `${ms} ms`, ts: nowStr() });
-      if (state.logs.length > 40) state.logs.pop();
-      if (sseAction && col) {
-        state.sseEvents.unshift({ action: sseAction, collection: col, id: record?.id?.slice(0, 8) || '', ts: nowStr() });
-        if (state.sseEvents.length > 20) state.sseEvents.pop();
+    const sseListeners = [];
+    window.EventSource = function (url) {
+      const target = {
+        url,
+        readyState: 1,
+        listeners: {},
+        addEventListener(type, fn) {
+          (this.listeners[type] ||= []).push(fn);
+        },
+        close() { this.readyState = 2; }
+      };
+      sseListeners.push(target);
+      return target;
+    };
+
+    function emitRealtime(action, collection, record) {
+      const evt = new MessageEvent('pgpocket', { data: JSON.stringify({ action, collection, record }) });
+      for (const es of sseListeners) {
+        if (es.readyState === 1 && es.listeners.pgpocket) {
+          es.listeners.pgpocket.forEach((fn) => fn(evt));
+        }
       }
-      saveState();
     }
 
-    function applyThemeAndAccent() {
-      document.documentElement.setAttribute('data-theme', state.theme);
-      document.documentElement.style.setProperty('--accent', state.settings.accent || '#606E8C');
-      document.getElementById('themeBtn').textContent = `Theme: ${state.theme === 'dark' ? 'Dark' : 'Light'}`;
+    function jsonRes(data, status = 200) {
+      return new Response(JSON.stringify(data), {
+        status,
+        headers: { 'Content-Type': 'application/json' }
+      });
     }
 
-    function openModal(title, bodyHtml, footHtml) {
-      document.getElementById('modalTitle').textContent = title;
-      document.getElementById('modalBody').innerHTML = bodyHtml;
-      document.getElementById('modalFoot').innerHTML = footHtml;
-      document.getElementById('modalBackdrop').classList.add('open');
+    const origFetch = window.fetch.bind(window);
+    window.fetch = async function (input, init = {}) {
+      const urlStr = typeof input === 'string' ? input : input.url;
+      const u = new URL(urlStr, location.origin);
+      if (!u.pathname.startsWith('/api/')) {
+        return origFetch(input, init);
+      }
+
+      const db = loadDb();
+      const method = (init.method || 'GET').toUpperCase();
+      const apiPath = u.pathname.slice(4); // strip '/api'
+      const body = init.body ? JSON.parse(init.body) : null;
+
+      if (apiPath !== '/logs' && apiPath !== '/realtime') {
+        db.logs.unshift({
+          id: (db.logs[0]?.id || 0) + 1,
+          method,
+          path: apiPath,
+          status: method === 'POST' ? 201 : 200,
+          duration_ms: Math.floor(Math.random() * 5) + 1,
+          created: nowIso()
+        });
+        if (db.logs.length > 60) db.logs.pop();
+      }
+
+      // /health
+      if (apiPath === '/health' && method === 'GET') {
+        saveDb(db);
+        return jsonRes({ code: 200, message: 'API is healthy (demo).', engine: 'postgresql', hasAdmins: db.admins.length > 0 });
+      }
+
+      // /admins/auth-with-password
+      if (apiPath === '/admins/auth-with-password' && method === 'POST') {
+        const admin = db.admins.find((a) => a.email === body?.email) || db.admins[0];
+        saveDb(db);
+        return jsonRes({ token: 'demo-jwt-token', admin });
+      }
+
+      // /admins
+      if (apiPath === '/admins') {
+        if (method === 'GET') { saveDb(db); return jsonRes(db.admins); }
+        if (method === 'POST') {
+          const t = nowIso();
+          const adm = { id: uid(), email: body.email, created: t, updated: t };
+          db.admins.push(adm);
+          saveDb(db);
+          return jsonRes(adm, 201);
+        }
+      }
+
+      // /settings
+      if (apiPath === '/settings') {
+        if (method === 'GET') { saveDb(db); return jsonRes(db.settings); }
+        if (method === 'PATCH') {
+          Object.assign(db.settings, body);
+          saveDb(db);
+          return jsonRes(db.settings);
+        }
+      }
+
+      // /client-ip
+      if (apiPath === '/client-ip') {
+        return jsonRes({ clientIp: '127.0.0.1', resolvedFrom: 'demo-sandbox' });
+      }
+
+      // /logs
+      if (apiPath === '/logs') {
+        return jsonRes(db.logs);
+      }
+
+      // /backups
+      if (apiPath === '/backups') {
+        if (method === 'GET') return jsonRes(db.backups);
+        if (method === 'POST') {
+          const name = 'pgpocket_backup_' + new Date().toISOString().replace(/[-:T]/g, '').slice(0, 15) + '.json';
+          db.backups.unshift({ name, size: 19200, created: nowIso() });
+          saveDb(db);
+          return jsonRes({ name }, 201);
+        }
+      }
+      if (apiPath.startsWith('/backups/') && method === 'DELETE') {
+        const name = decodeURIComponent(apiPath.slice('/backups/'.length));
+        db.backups = db.backups.filter((b) => b.name !== name);
+        saveDb(db);
+        return jsonRes({ deleted: true });
+      }
+
+      // /sql
+      if (apiPath === '/sql' && method === 'POST') {
+        const sql = String(body?.sql || '').trim();
+        const match = sql.match(/from\s+([a-z0-9_]+)/i);
+        const target = match ? match[1] : 'posts';
+        const rows = db.records[target] || [];
+        const cols = rows[0] ? Object.keys(rows[0]) : ['info'];
+        const outRows = rows.length ? rows : [{ info: 'Demo SQL executed (' + sql + ')' }];
+        saveDb(db);
+        return jsonRes({ columns: cols, rows: outRows, row_count: outRows.length, duration_ms: 2 });
+      }
+
+      // /collections/import
+      if (apiPath === '/collections/import' && method === 'POST') {
+        let imported = 0;
+        for (const c of (body?.collections || [])) {
+          if (!db.collections.some((x) => x.name === c.name)) {
+            const t = nowIso();
+            db.collections.push({ id: uid(), ...c, created: t, updated: t });
+            db.records[c.name] ||= [];
+            imported++;
+          }
+        }
+        saveDb(db);
+        return jsonRes({ imported, errors: [] });
+      }
+
+      // /collections
+      if (apiPath === '/collections') {
+        if (method === 'GET') { saveDb(db); return jsonRes(db.collections); }
+        if (method === 'POST') {
+          const t = nowIso();
+          const col = { id: uid(), ...body, created: t, updated: t };
+          db.collections.push(col);
+          db.records[col.name] = [];
+          saveDb(db);
+          return jsonRes(col, 201);
+        }
+      }
+
+      // /collections/:name/records/:id
+      const recIdMatch = apiPath.match(/^\/collections\/([^/]+)\/records\/([^/]+)$/);
+      if (recIdMatch) {
+        const [, colName, recId] = recIdMatch;
+        const list = (db.records[colName] ||= []);
+        const idx = list.findIndex((r) => r.id === recId);
+        if (idx === -1) return jsonRes({ error: 'Record not found' }, 404);
+        if (method === 'GET') return jsonRes(list[idx]);
+        if (method === 'PATCH') {
+          Object.assign(list[idx], body, { updated: nowIso() });
+          saveDb(db);
+          emitRealtime('update', colName, list[idx]);
+          return jsonRes(list[idx]);
+        }
+        if (method === 'DELETE') {
+          const [removed] = list.splice(idx, 1);
+          saveDb(db);
+          emitRealtime('delete', colName, removed);
+          return jsonRes({ deleted: true });
+        }
+      }
+
+      // /collections/:name/records
+      const recListMatch = apiPath.match(/^\/collections\/([^/]+)\/records$/);
+      if (recListMatch) {
+        const colName = recListMatch[1];
+        const list = (db.records[colName] ||= []);
+        if (method === 'GET') {
+          const q = (u.searchParams.get('search') || '').toLowerCase();
+          const filtered = q ? list.filter((r) => JSON.stringify(r).toLowerCase().includes(q)) : list;
+          saveDb(db);
+          return jsonRes({ page: 1, per_page: 25, total_items: filtered.length, total_pages: 1, items: filtered });
+        }
+        if (method === 'POST') {
+          const t = nowIso();
+          const rec = { id: uid(), ...body, created: t, updated: t };
+          list.unshift(rec);
+          saveDb(db);
+          emitRealtime('create', colName, rec);
+          return jsonRes(rec, 201);
+        }
+      }
+
+      // /collections/:name
+      const colMatch = apiPath.match(/^\/collections\/([^/]+)$/);
+      if (colMatch) {
+        const colName = colMatch[1];
+        const idx = db.collections.findIndex((c) => c.name === colName);
+        if (idx === -1) return jsonRes({ error: 'Collection not found' }, 404);
+        if (method === 'PATCH') {
+          Object.assign(db.collections[idx], body, { updated: nowIso() });
+          saveDb(db);
+          return jsonRes(db.collections[idx]);
+        }
+        if (method === 'DELETE') {
+          db.collections.splice(idx, 1);
+          delete db.records[colName];
+          saveDb(db);
+          return jsonRes({ deleted: true });
+        }
+      }
+
+      saveDb(db);
+      return jsonRes({ error: 'Unhandled demo route: ' + method + ' ' + apiPath }, 404);
+    };
+  })();
+  </script>
+
+</head>
+<body>
+  <div id="toasts" class="toast-wrap"></div>
+  <div id="root"></div>
+
+  <script>
+    const state = {
+      theme: localStorage.getItem('pgpocket_theme') || 'light', // 'light' | 'dark' | 'auto'
+      token: localStorage.getItem('pgpocket_token') || '',
+      admin: JSON.parse(localStorage.getItem('pgpocket_admin') || 'null'),
+      hasAdmins: true,
+      collections: [],
+      collectionSearch: '',
+      activeTab: 'collections', // 'collections' | 'logs' | 'settings'
+      selectedCollection: null,
+      recordsData: null,
+      recordSearch: '',
+      recordPage: 1,
+      selectedIds: new Set(),
+      logs: [],
+      admins: [],
+      backups: [],
+      settingsSection: 'application', // 'application' | 'mail' | 'storage' | 'backups' | 'crons' | 'export' | 'import' | 'sql'
+      settings: {
+        app_name: 'PgPocket',
+        app_url: 'http://127.0.0.1:8090',
+        token_duration_hours: 24,
+        accent_color: '#606E8C',
+        batch_enabled: true,
+        batch_max_requests: 50,
+        batch_timeout_sec: 3,
+        batch_max_body_size: null,
+        ip_proxy_enabled: false,
+        trusted_proxy_headers: '',
+        ip_priority: 'Use rightmost IP',
+        rate_limit_enabled: false,
+        rate_limit_max_requests: 100,
+        rate_limit_interval_sec: 60,
+        rate_limit_rules: [
+          { label: '*:auth', max_requests: 10, interval_sec: 3, audience: 'All' },
+          { label: '*:create', max_requests: 20, interval_sec: 5, audience: 'All' },
+          { label: '/api/batch', max_requests: 3, interval_sec: 1, audience: 'All' },
+          { label: '/api/', max_requests: 300, interval_sec: 10, audience: 'All' },
+          { label: '/', max_requests: 300, interval_sec: 5, audience: 'All' },
+        ],
+        rate_limit_excluded_ips: '',
+        superuser_ips_enabled: false,
+        superuser_ips: '',
+        hide_controls: false,
+        smtp_host: '',
+        smtp_port: 587,
+        smtp_username: '',
+        smtp_password: '',
+        sender_name: 'PgPocket',
+        sender_address: 'noreply@example.com',
+        s3_enabled: false,
+        s3_endpoint: '',
+        s3_bucket: '',
+        s3_region: '',
+      },
+      clientIpInfo: { ip: '127.0.0.1', header: 'N/A' },
+      expandedAppAcc: null,
+      sqlQuery: '',
+      sqlResult: null,
+      sqlError: '',
+      overviewSubTab: 'fields', // 'fields' | 'rules'
+      overviewRuleTab: 'list_rule', // 'list_rule' | 'view_rule' | 'create_rule' | 'update_rule' | 'delete_rule'
+      overviewShowSystem: false,
+      schemaZoom: 1,
+      realtimeEvents: [],
+      modal: null,
+    };
+
+    function toast(msg, type = 'success') {
+      const wrap = document.getElementById('toasts');
+      const el = document.createElement('div');
+      el.className = `toast ${type}`;
+      el.textContent = msg;
+      wrap.appendChild(el);
+      setTimeout(() => el.remove(), 3500);
     }
 
-    function closeModal() {
-      document.getElementById('modalBackdrop').classList.remove('open');
+    async function api(path, options = {}) {
+      const headers = { ...(options.headers || {}) };
+      if (!options.rawBody) headers['Content-Type'] = 'application/json';
+      if (state.token) headers['Authorization'] = `Bearer ${state.token}`;
+      const res = await fetch(`/api${path}`, { ...options, headers });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+      return data;
     }
 
-    document.getElementById('modalCloseBtn').addEventListener('click', closeModal);
-    document.getElementById('modalBackdrop').addEventListener('click', (e) => {
-      if (e.target.id === 'modalBackdrop') closeModal();
-    });
-
-    function esc(val) {
-      return String(val ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    function applyTheme() {
+      let resolved = state.theme;
+      if (resolved === 'auto') {
+        resolved = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      }
+      document.documentElement.setAttribute('data-theme', resolved);
     }
 
-    function getActiveCol() {
-      return state.collections.find((c) => c.name === state.activeCollection) || state.collections[0];
+    function cycleTheme() {
+      const order = ['light', 'dark', 'auto'];
+      const next = order[(order.indexOf(state.theme) + 1) % order.length];
+      state.theme = next;
+      localStorage.setItem('pgpocket_theme', next);
+      applyTheme();
+      render();
     }
 
-    function renderCollectionsTab() {
-      const col = getActiveCol();
-      const filteredCols = state.collections.filter((c) => c.name.toLowerCase().includes(state.collectionSearch.toLowerCase()));
-      const q = state.recordSearch.toLowerCase();
-      const rows = col.records.filter((r) => !q || JSON.stringify(r).toLowerCase().includes(q));
+    if (window.matchMedia) {
+      window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+        if (state.theme === 'auto') applyTheme();
+      });
+    }
+    applyTheme();
 
-      return `
-        <aside class="sidebar">
-          <div class="sidebar-search">
-            <input class="input" id="colSearchInput" placeholder="Search collections..." value="${esc(state.collectionSearch)}" />
-          </div>
-          <div class="nav-section">
-            <div class="nav-label">Collections</div>
-            ${filteredCols.map((c) => `
-              <button type="button" class="col-item ${c.name === col.name ? 'active' : ''}" data-select-col="${esc(c.name)}">
-                <span>${esc(c.name)}</span>
-                <span class="type-tag">${esc(c.type)}</span>
-              </button>
-            `).join('')}
-          </div>
-          <div class="sidebar-foot">
-            <button type="button" class="btn" style="width:100%;justify-content:center;" id="newColBtn">+ New collection</button>
-          </div>
-        </aside>
-        <main class="main-pane">
-          <div class="pane-head">
-            <h2 class="pane-title">Collections / ${esc(col.name)}</h2>
-            <div class="pane-actions">
-              <button type="button" class="btn" id="apiPreviewBtn">&lt;/&gt; API preview</button>
-              <button type="button" class="btn btn-primary" id="newRecordBtn">+ New record</button>
-            </div>
-          </div>
-          <div style="margin-bottom:14px;">
-            <input class="input" id="recordSearchInput" placeholder="Search term or filter..." value="${esc(state.recordSearch)}" />
-          </div>
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>id</th>
-                  ${col.fields.map((f) => `<th>${esc(f.name)}</th>`).join('')}
-                  <th>created</th>
-                  <th>actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                ${rows.length === 0 ? `<tr><td colspan="${col.fields.length + 3}" style="color:var(--text-muted);text-align:center;padding:24px;">No records found</td></tr>` : rows.map((r) => `
-                  <tr>
-                    <td><span class="id-chip">${esc(r.id.slice(0, 8))}</span></td>
-                    ${col.fields.map((f) => `<td>${esc(r[f.name] ?? '')}</td>`).join('')}
-                    <td>${esc(r.created)}</td>
-                    <td>
-                      <button type="button" class="btn btn-sm" data-edit-rec="${esc(r.id)}">Edit</button>
-                      <button type="button" class="btn btn-sm btn-danger" data-del-rec="${esc(r.id)}">Delete</button>
-                    </td>
-                  </tr>
-                `).join('')}
-              </tbody>
-            </table>
-          </div>
-          <div style="margin-top:10px;font-size:12px;color:var(--text-muted);">Total: ${rows.length} ${rows.length === 1 ? 'record' : 'records'}</div>
-        </main>
-      `;
+    async function init() {
+      try {
+        const health = await api('/health');
+        state.hasAdmins = health.hasAdmins;
+        if (state.hasAdmins && state.token) {
+          state.settings = await api('/settings').catch(() => state.settings);
+          document.documentElement.style.setProperty('--accent', state.settings.accent_color || '#606E8C');
+          await loadCollections();
+          connectRealtime();
+        }
+      } catch (e) {
+        toast(e.message, 'error');
+      }
+      render();
     }
 
-    function renderSchemaTab() {
-      return `
-        <main class="main-pane">
-          <div class="pane-head">
-            <h2 class="pane-title">Collections overview</h2>
-          </div>
-          <div class="schema-grid">
-            ${state.collections.map((c) => `
-              <div class="schema-card">
-                <div class="schema-card-head">
-                  <span>${esc(c.name)}</span>
-                  <span style="font-size:11px;opacity:0.85;">${esc(c.type)}</span>
-                </div>
-                <div class="schema-field"><span>id</span><span class="field-type">uuid</span></div>
-                ${c.fields.map((f) => `<div class="schema-field"><span>${esc(f.name)}</span><span class="field-type">${esc(f.type)}</span></div>`).join('')}
-                <div class="schema-field"><span>created</span><span class="field-type">date</span></div>
-              </div>
-            `).join('')}
-          </div>
-        </main>
-      `;
+    async function loadCollections() {
+      state.collections = await api('/collections');
+      if (!state.selectedCollection && state.collections.length > 0) {
+        state.selectedCollection = state.collections[0].name;
+      }
+      if (state.selectedCollection) {
+        await loadRecords(state.selectedCollection, state.recordPage);
+      }
     }
 
-    function renderLogsTab() {
-      return `
-        <main class="main-pane">
-          <div class="pane-head">
-            <h2 class="pane-title">API Logs</h2>
-            <button type="button" class="btn" id="refreshLogsBtn">Refresh</button>
-          </div>
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr><th>Method</th><th>Path</th><th>Status</th><th>Duration</th><th>Timestamp</th></tr>
-              </thead>
-              <tbody>
-                ${state.logs.map((l) => `
-                  <tr>
-                    <td><span class="id-chip">${esc(l.method)}</span></td>
-                    <td><code>${esc(l.path)}</code></td>
-                    <td>${esc(l.status)}</td>
-                    <td>${esc(l.duration)}</td>
-                    <td>${esc(l.ts)}</td>
-                  </tr>
-                `).join('')}
-              </tbody>
-            </table>
-          </div>
-        </main>
-      `;
+    async function loadRecords(name, page = 1) {
+      state.recordPage = page;
+      state.selectedIds = new Set();
+      const qs = new URLSearchParams({ page: String(page), perPage: '25', sort: '-created' });
+      if (state.recordSearch.trim()) qs.set('search', state.recordSearch.trim());
+      state.recordsData = await api(`/collections/${name}/records?${qs.toString()}`);
     }
 
-    function renderSettingsTab() {
-      return `
-        <main class="main-pane">
-          <div class="pane-head">
-            <h2 class="pane-title">Settings / Application</h2>
-          </div>
-          <div class="settings-card">
-            <div class="settings-grid">
-              <div>
-                <label class="field-label" for="setAppName">Application name</label>
-                <input class="input" id="setAppName" value="${esc(state.settings.appName)}" />
-              </div>
-              <div>
-                <label class="field-label" for="setAppUrl">Application URL</label>
-                <input class="input" id="setAppUrl" value="${esc(state.settings.appUrl)}" />
-              </div>
-              <div>
-                <label class="field-label" for="setAccent">Accent color</label>
-                <input class="input" id="setAccent" value="${esc(state.settings.accent)}" />
-              </div>
-            </div>
-            <div style="margin-top:14px;display:flex;justify-content:flex-end;">
-              <button type="button" class="btn btn-primary" id="saveSettingsBtn">Save changes</button>
-            </div>
-          </div>
+    function connectRealtime() {
+      const es = new EventSource('/api/realtime');
+      es.addEventListener('pgpocket', (e) => {
+        try {
+          const evt = JSON.parse(e.data);
+          state.realtimeEvents.unshift({ ...evt, at: new Date().toLocaleTimeString() });
+          if (state.realtimeEvents.length > 50) state.realtimeEvents.pop();
+          if (state.activeTab === 'settings') render();
+        } catch {}
+      });
+    }
 
-          <div class="settings-card">
-            <h3 style="margin:0 0 10px 0;font-size:15px;">Realtime SSE Stream (/api/realtime)</h3>
-            ${state.sseEvents.length === 0
-              ? '<div style="color:var(--text-muted);font-size:13px;">Create, edit, or delete a record in Collections to see live simulated events here.</div>'
-              : `<div class="table-wrap"><table><thead><tr><th>Time</th><th>Action</th><th>Collection</th><th>Record</th></tr></thead><tbody>${
-                  state.sseEvents.map((e) => `<tr><td>${esc(e.ts)}</td><td><span class="id-chip">${esc(e.action)}</span></td><td>${esc(e.collection)}</td><td><code>${esc(e.id)}</code></td></tr>`).join('')
-                }</tbody></table></div>`
-            }
-          </div>
-        </main>
-      `;
+    function esc(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function renderCollectionNavItems(cols) {
+      return cols.map((c) => `
+        <button class="nav-item ${state.selectedCollection===c.name?'active':''}" onclick="selectCollection('${esc(c.name)}')">
+          <span>${esc(c.name)}</span>
+          <span class="pill">${esc(c.collection_type)}</span>
+        </button>
+      `).join('');
+    }
+
+    function filterCollectionsList(val) {
+      state.collectionSearch = val;
+      const container = document.getElementById('collectionsNavItems');
+      if (!container) return;
+      const visibleCols = state.collections.filter((c) =>
+        c.name.toLowerCase().includes(val.trim().toLowerCase())
+      );
+      container.innerHTML = renderCollectionNavItems(visibleCols);
     }
 
     function render() {
-      applyThemeAndAccent();
-      document.querySelectorAll('.top-tab').forEach((btn) => {
-        btn.classList.toggle('active', btn.getAttribute('data-tab') === state.activeTab);
-      });
+      const root = document.getElementById('root');
 
-      const body = document.getElementById('appBody');
-      if (state.activeTab === 'collections') body.innerHTML = renderCollectionsTab();
-      else if (state.activeTab === 'schema') body.innerHTML = renderSchemaTab();
-      else if (state.activeTab === 'logs') body.innerHTML = renderLogsTab();
-      else body.innerHTML = renderSettingsTab();
-
-      bindEvents();
-    }
-
-    function bindEvents() {
-      const colSearch = document.getElementById('colSearchInput');
-      if (colSearch) {
-        colSearch.addEventListener('input', (e) => {
-          state.collectionSearch = e.target.value;
-          render();
-          const el = document.getElementById('colSearchInput');
-          if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
-        });
-      }
-
-      const recSearch = document.getElementById('recordSearchInput');
-      if (recSearch) {
-        recSearch.addEventListener('input', (e) => {
-          state.recordSearch = e.target.value;
-          render();
-          const el = document.getElementById('recordSearchInput');
-          if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
-        });
-      }
-
-      document.querySelectorAll('[data-select-col]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          state.activeCollection = btn.getAttribute('data-select-col');
-          state.recordSearch = '';
-          addLog('GET', `/api/collections/${state.activeCollection}/records`, 200);
-          render();
-        });
-      });
-
-      const newColBtn = document.getElementById('newColBtn');
-      if (newColBtn) {
-        newColBtn.addEventListener('click', () => {
-          openModal(
-            'New collection',
-            `<div><label class="field-label">Collection name</label><input class="input" id="newColName" placeholder="e.g. tasks" /></div>
-             <div><label class="field-label">Initial text field</label><input class="input" id="newColField" value="title" /></div>`,
-            `<button type="button" class="btn btn-primary" id="confirmNewCol">Create collection</button>`
-          );
-          document.getElementById('confirmNewCol').addEventListener('click', () => {
-            const name = document.getElementById('newColName').value.trim().toLowerCase().replace(/[^a-z0-9_]/g, '');
-            const field = document.getElementById('newColField').value.trim().toLowerCase().replace(/[^a-z0-9_]/g, '') || 'title';
-            if (!name) return;
-            if (state.collections.some((c) => c.name === name)) {
-              toast('Collection already exists');
-              return;
-            }
-            state.collections.push({ name, type: 'base', fields: [{ name: field, type: 'text', required: true }], records: [] });
-            state.activeCollection = name;
-            addLog('POST', '/api/collections', 201);
-            closeModal();
-            toast(`Created collection "${name}"`);
+      if (!state.hasAdmins && !state.token) {
+        root.innerHTML = `
+          <div class="auth-screen">
+            <div style="height:24px;"></div>
+            <div class="card auth-card">
+              <div style="display:flex; flex-direction:column; align-items:center; text-align:center; gap:6px; margin-bottom:22px;">
+                <img src="./assets/logo.svg" alt="PgPocket" style="width:44px; height:44px; margin-bottom:4px;" />
+                <h1 style="margin:0; font-size:24px; line-height:1.2;">PgPocket</h1>
+                <div style="font-size:14px; color:var(--text-muted); font-weight:500;">Superadmin Access</div>
+              </div>
+              <form id="setupForm">
+                <div class="field">
+                  <label class="label">Admin Email</label>
+                  <input class="input" type="email" id="setupEmail" required placeholder="admin@example.com" />
+                </div>
+                <div class="field">
+                  <label class="label">Password (min 8 chars)</label>
+                  <input class="input" type="password" id="setupPassword" required minlength="8" placeholder="Create password" />
+                </div>
+                <div class="field">
+                  <label class="label">Confirm Password</label>
+                  <input class="input" type="password" id="setupConfirm" required minlength="8" placeholder="Confirm password" />
+                </div>
+                <button class="btn btn-primary" style="width:100%; justify-content:center;" type="submit">Create &amp; Sign In</button>
+              </form>
+            </div>
+            <footer class="footer" style="position:relative; z-index:1; border-top:none; background:transparent; padding:8px 0;">
+              &copy; ${new Date().getFullYear()} PgPocket. Inspired by <a href="https://pocketbase.io" target="_blank" rel="noopener noreferrer" style="color:var(--accent); text-decoration:underline;">pocketbase.io</a>.
+            </footer>
+          </div>
+        `;
+        document.getElementById('setupForm').onsubmit = async (e) => {
+          e.preventDefault();
+          const email = document.getElementById('setupEmail').value.trim();
+          const password = document.getElementById('setupPassword').value;
+          const confirm = document.getElementById('setupConfirm').value;
+          if (password !== confirm) {
+            return toast('Passwords do not match.', 'error');
+          }
+          try {
+            await api('/admins', {
+              method: 'POST',
+              body: JSON.stringify({ email, password }),
+            });
+            const res = await api('/admins/auth-with-password', {
+              method: 'POST',
+              body: JSON.stringify({ email, password }),
+            });
+            state.hasAdmins = true;
+            state.token = res.token;
+            state.admin = res.admin;
+            localStorage.setItem('pgpocket_token', res.token);
+            localStorage.setItem('pgpocket_admin', JSON.stringify(res.admin));
+            state.settings = await api('/settings').catch(() => state.settings);
+            document.documentElement.style.setProperty('--accent', state.settings.accent_color || '#606E8C');
+            await loadCollections();
+            connectRealtime();
             render();
-          });
-        });
+            toast('Superuser created and signed in.');
+          } catch (err) {
+            toast(err.message, 'error');
+          }
+        };
+        return;
       }
 
-      const apiBtn = document.getElementById('apiPreviewBtn');
-      if (apiBtn) {
-        apiBtn.addEventListener('click', () => {
-          const col = getActiveCol();
-          const code = `// List ${col.name} records\nconst res = await fetch('${state.settings.appUrl}/api/collections/${col.name}/records');\nconst data = await res.json();`;
-          openModal(`API Preview — ${col.name}`, `<pre class="code-box">${esc(code)}</pre>`, '');
-        });
+      if (state.hasAdmins && !state.token) {
+        root.innerHTML = `
+          <div class="auth-screen">
+            <div style="height:24px;"></div>
+            <div class="card auth-card">
+              <div style="display:flex; flex-direction:column; align-items:center; text-align:center; gap:6px; margin-bottom:22px;">
+                <img src="./assets/logo.svg" alt="PgPocket" style="width:44px; height:44px; margin-bottom:4px;" />
+                <h1 style="margin:0; font-size:24px; line-height:1.2;">PgPocket</h1>
+                <div style="font-size:14px; color:var(--text-muted); font-weight:500;">Superadmin Access</div>
+              </div>
+              <form id="loginForm">
+                <div class="field">
+                  <label class="label">Admin Email</label>
+                  <input class="input" type="email" id="loginEmail" required placeholder="admin@example.com" />
+                </div>
+                <div class="field">
+                  <label class="label">Password</label>
+                  <input class="input" type="password" id="loginPassword" required placeholder="Enter password" />
+                </div>
+                <button class="btn btn-primary" style="width:100%; justify-content:center;" type="submit">Sign In</button>
+              </form>
+            </div>
+            <footer class="footer" style="position:relative; z-index:1; border-top:none; background:transparent; padding:8px 0;">
+              &copy; ${new Date().getFullYear()} PgPocket. Inspired by <a href="https://pocketbase.io" target="_blank" rel="noopener noreferrer" style="color:var(--accent); text-decoration:underline;">pocketbase.io</a>.
+            </footer>
+          </div>
+        `;
+        document.getElementById('loginForm').onsubmit = async (e) => {
+          e.preventDefault();
+          try {
+            const res = await api('/admins/auth-with-password', {
+              method: 'POST',
+              body: JSON.stringify({
+                email: document.getElementById('loginEmail').value,
+                password: document.getElementById('loginPassword').value,
+              }),
+            });
+            state.token = res.token;
+            state.admin = res.admin;
+            localStorage.setItem('pgpocket_token', res.token);
+            localStorage.setItem('pgpocket_admin', JSON.stringify(res.admin));
+            await loadCollections();
+            connectRealtime();
+            render();
+          } catch (err) {
+            toast(err.message, 'error');
+          }
+        };
+        return;
       }
 
-      const newRecBtn = document.getElementById('newRecordBtn');
-      if (newRecBtn) {
-        newRecBtn.addEventListener('click', () => openRecordEditor(null));
-      }
-
-      document.querySelectorAll('[data-edit-rec]').forEach((btn) => {
-        btn.addEventListener('click', () => openRecordEditor(btn.getAttribute('data-edit-rec')));
-      });
-
-      document.querySelectorAll('[data-del-rec]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const col = getActiveCol();
-          const id = btn.getAttribute('data-del-rec');
-          const rec = col.records.find((r) => r.id === id);
-          col.records = col.records.filter((r) => r.id !== id);
-          addLog('DELETE', `/api/collections/${col.name}/records/${id}`, 200, 'delete', col.name, rec);
-          toast('Record deleted');
-          render();
-        });
-      });
-
-      const refreshLogsBtn = document.getElementById('refreshLogsBtn');
-      if (refreshLogsBtn) {
-        refreshLogsBtn.addEventListener('click', () => {
-          toast('Logs refreshed');
-          render();
-        });
-      }
-
-      const saveSettingsBtn = document.getElementById('saveSettingsBtn');
-      if (saveSettingsBtn) {
-        saveSettingsBtn.addEventListener('click', () => {
-          state.settings.appName = document.getElementById('setAppName').value.trim() || 'PgPocket';
-          state.settings.appUrl = document.getElementById('setAppUrl').value.trim() || 'https://pgpocket.jboy.dev';
-          state.settings.accent = document.getElementById('setAccent').value.trim() || '#606E8C';
-          addLog('PATCH', '/api/settings', 200);
-          toast('Settings saved');
-          render();
-        });
-      }
-    }
-
-    function openRecordEditor(recordId) {
-      const col = getActiveCol();
-      const existing = recordId ? col.records.find((r) => r.id === recordId) : null;
-      const fieldsHtml = col.fields.map((f) => {
-        const val = existing ? existing[f.name] : (f.type === 'bool' ? false : f.type === 'number' ? 0 : '');
-        if (f.type === 'bool') {
-          return `<div><label class="field-label">${esc(f.name)} (bool)</label><select class="input" data-field="${esc(f.name)}"><option value="true" ${val ? 'selected' : ''}>true</option><option value="false" ${!val ? 'selected' : ''}>false</option></select></div>`;
-        }
-        return `<div><label class="field-label">${esc(f.name)} (${esc(f.type)})</label><input class="input" data-field="${esc(f.name)}" type="${f.type === 'number' ? 'number' : 'text'}" value="${esc(val)}" /></div>`;
-      }).join('');
-
-      openModal(
-        existing ? `Edit ${col.name} record` : `New ${col.name} record`,
-        fieldsHtml,
-        `<button type="button" class="btn btn-primary" id="saveRecordBtn">${existing ? 'Save changes' : 'Create'}</button>`
+      const activeCol = state.collections.find((c) => c.name === state.selectedCollection);
+      const visibleCols = state.collections.filter((c) =>
+        c.name.toLowerCase().includes(state.collectionSearch.trim().toLowerCase())
       );
 
-      document.getElementById('saveRecordBtn').addEventListener('click', () => {
-        const payload = {};
-        col.fields.forEach((f) => {
-          const el = document.querySelector(`[data-field="${f.name}"]`);
-          if (!el) return;
-          if (f.type === 'bool') payload[f.name] = el.value === 'true';
-          else if (f.type === 'number') payload[f.name] = Number(el.value || 0);
-          else payload[f.name] = el.value;
-        });
+      root.innerHTML = `
+        <div class="shell">
+          <header class="top-nav">
+            <div class="top-nav-left">
+              <span class="brand-pill">
+                <img src="./assets/logo.svg" alt="PgPocket" style="width:26px; height:26px; border:1px solid rgba(255,255,255,0.35); border-radius:6px;" />
+                <span>PgPocket</span>
+              </span>
+              <button class="top-tab ${state.activeTab==='collections'?'active':''}" onclick="switchTab('collections')">Collections</button>
+              <button class="top-tab ${state.activeTab==='schema'?'active':''}" onclick="switchTab('schema')">Schema Overview</button>
+              <button class="top-tab ${state.activeTab==='logs'?'active':''}" onclick="switchTab('logs')">Logs</button>
+              <button class="top-tab ${state.activeTab==='settings'?'active':''}" onclick="switchTab('settings')">Settings</button>
+            </div>
+            <div style="display:flex; align-items:center; gap:10px; font-size:13px;">
+              <button class="top-tab" title="Switch theme (Light / Dark / Auto)" onclick="cycleTheme()">
+                ${state.theme === 'dark'
+                  ? `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`
+                  : state.theme === 'auto'
+                  ? `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>`
+                  : `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>`
+                }
+                <span style="text-transform:capitalize;">${state.theme}</span>
+              </button>
+              <span>${esc(state.admin?.email || 'Admin')}</span>
+              ${state.token ? `<button class="btn btn-sm" onclick="signOut()">Sign Out</button>` : ''}
+            </div>
+          </header>
 
-        if (existing) {
-          Object.assign(existing, payload);
-          addLog('PATCH', `/api/collections/${col.name}/records/${existing.id}`, 200, 'update', col.name, existing);
-          toast('Record updated');
-        } else {
-          const created = { id: uid(), ...payload, created: nowStr() };
-          col.records.unshift(created);
-          addLog('POST', `/api/collections/${col.name}/records`, 201, 'create', col.name, created);
-          toast('Record created');
-        }
-        closeModal();
-        render();
-      });
+          <div class="body-wrap">
+            ${state.activeTab === 'collections' ? `
+              <aside class="sidebar">
+                <div class="sidebar-search">
+                  <input class="input" id="collectionSearchInput" style="height:34px;" placeholder="Search collections..." value="${esc(state.collectionSearch)}"
+                    oninput="filterCollectionsList(this.value)" />
+                </div>
+                <div class="nav-section">
+                  <div class="nav-label">Collections</div>
+                  <div id="collectionsNavItems">
+                    ${renderCollectionNavItems(visibleCols)}
+                  </div>
+                  ${!state.settings.hide_controls ? `<button class="btn" style="width:100%; justify-content:center; margin-top:10px;" onclick="openCollectionModal(null)">+ New collection</button>` : ''}
+                </div>
+              </aside>
+            ` : ''}
+
+            ${state.activeTab === 'settings' ? `
+              <aside class="sidebar">
+                <div class="nav-section">
+                  <div class="nav-label">System</div>
+                  <button class="nav-item ${state.settingsSection==='application'?'active':''}" style="justify-content:flex-start;" onclick="switchSettingsSection('application')">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
+                    <span>Application</span>
+                  </button>
+                  <button class="nav-item ${state.settingsSection==='mail'?'active':''}" style="justify-content:flex-start;" onclick="switchSettingsSection('mail')">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13"/><path d="M22 2L15 22l-4-9-9-4z"/></svg>
+                    <span>Mail settings</span>
+                  </button>
+                  <button class="nav-item ${state.settingsSection==='storage'?'active':''}" style="justify-content:flex-start;" onclick="switchSettingsSection('storage')">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="7" rx="1"/><rect x="3" y="13" width="18" height="7" rx="1"/><line x1="7" y1="7.5" x2="7.01" y2="7.5"/><line x1="7" y1="16.5" x2="7.01" y2="16.5"/></svg>
+                    <span>Files storage</span>
+                  </button>
+                  <button class="nav-item ${state.settingsSection==='backups'?'active':''}" style="justify-content:flex-start;" onclick="switchSettingsSection('backups')">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="5" rx="1"/><path d="M4 9v10a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V9"/><path d="M10 13h4"/></svg>
+                    <span>Backups</span>
+                  </button>
+                  <button class="nav-item ${state.settingsSection==='crons'?'active':''}" style="justify-content:flex-start;" onclick="switchSettingsSection('crons')">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>
+                    <span>Crons</span>
+                  </button>
+
+                  <div class="nav-label" style="margin-top:12px;">Sync</div>
+                  <button class="nav-item ${state.settingsSection==='export'?'active':''}" style="justify-content:flex-start;" onclick="switchSettingsSection('export')">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                    <span>Export collections</span>
+                  </button>
+                  <button class="nav-item ${state.settingsSection==='import'?'active':''}" style="justify-content:flex-start;" onclick="switchSettingsSection('import')">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    <span>Import collections</span>
+                  </button>
+
+                  <div class="nav-label" style="margin-top:12px;">Debug</div>
+                  <button class="nav-item ${state.settingsSection==='sql'?'active':''}" style="justify-content:flex-start;" onclick="switchSettingsSection('sql')">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><polyline points="7 10 10 13 7 16"/><line x1="12" y1="16" x2="16" y2="16"/></svg>
+                    <span>SQL console</span>
+                  </button>
+                </div>
+              </aside>
+            ` : ''}
+
+            <div class="main">
+              <div class="content">${renderMain(activeCol)}</div>
+              <footer class="footer">
+                &copy; ${new Date().getFullYear()} PgPocket. Inspired by <a href="https://pocketbase.io" target="_blank" rel="noopener noreferrer" style="color:var(--accent); text-decoration:underline;">pocketbase.io</a>.
+              </footer>
+            </div>
+          </div>
+        </div>
+        ${renderModal(activeCol)}
+      `;
     }
 
-    document.querySelectorAll('.top-tab').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        state.activeTab = btn.getAttribute('data-tab');
-        saveState();
+    function renderMain(activeCol) {
+      if (state.activeTab === 'schema') {
+        const systemCols = state.overviewShowSystem ? [
+          { name: '_pgpocket_admins', collection_type: 'system', schema: [{ name: 'email', type: 'email' }, { name: 'password_hash', type: 'text', hidden: true }] },
+          { name: '_pgpocket_collections', collection_type: 'system', schema: [{ name: 'name', type: 'text' }, { name: 'collection_type', type: 'text' }, { name: 'schema', type: 'json' }] },
+          { name: '_pgpocket_settings', collection_type: 'system', schema: [{ name: 'app_name', type: 'text' }, { name: 'accent_color', type: 'text' }] },
+          { name: '_pgpocket_logs', collection_type: 'system', schema: [{ name: 'method', type: 'text' }, { name: 'path', type: 'text' }, { name: 'status', type: 'number' }] },
+        ] : [];
+        const allCols = [...state.collections, ...systemCols];
+        const svgMarkup = buildSchemaSvg(allCols);
+        const ruleTabs = [
+          { key: 'list_rule', label: 'List/Search rule' },
+          { key: 'view_rule', label: 'View rule' },
+          { key: 'create_rule', label: 'Create rule' },
+          { key: 'update_rule', label: 'Update rule' },
+          { key: 'delete_rule', label: 'Delete rule' },
+        ];
+
+        return `
+          <div class="page-header" style="margin-bottom:12px;">
+            <div class="breadcrumb">
+              <span>Collections overview</span>
+            </div>
+            <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+              <div style="display:flex; align-items:center; gap:8px;">
+                <button type="button" class="toggle-btn ${state.overviewShowSystem ? 'on' : ''}" onclick="state.overviewShowSystem=!state.overviewShowSystem; render()"><span class="toggle-knob"></span></button>
+                <span style="font-size:13px; color:var(--text);">System collections</span>
+              </div>
+              ${state.overviewSubTab === 'fields' ? `
+                <div style="display:inline-flex; align-items:center; gap:4px;">
+                  <button class="btn btn-sm" title="Zoom out" onclick="setSchemaZoom(state.schemaZoom - 0.1)">-</button>
+                  <button class="btn btn-sm" id="schemaZoomLabel" title="Reset zoom" onclick="setSchemaZoom(1)">${Math.round(state.schemaZoom * 100)}%</button>
+                  <button class="btn btn-sm" title="Zoom in" onclick="setSchemaZoom(state.schemaZoom + 0.1)">+</button>
+                  <button class="btn btn-sm" title="Fit diagram to canvas" onclick="fitSchemaToCanvas()">Fit</button>
+                </div>
+              ` : ''}
+              <button class="btn btn-sm" onclick="exportSchemaSql()">Export SQL</button>
+              <button class="btn btn-sm" onclick="exportSchemaSvg()">Export SVG</button>
+              <button class="btn btn-sm btn-primary" onclick="exportSchemaPng()">Export PNG</button>
+            </div>
+          </div>
+
+          <div style="display:grid; grid-template-columns: 1fr 1fr; border-bottom:1px solid var(--border); margin-bottom:16px;">
+            <button type="button" onclick="state.overviewSubTab='fields'; render()"
+              style="padding:10px; border:none; border-bottom:2px solid ${state.overviewSubTab==='fields'?'var(--accent)':'transparent'}; background:${state.overviewSubTab==='fields'?'var(--surface-subtle)':'transparent'}; color:${state.overviewSubTab==='fields'?'var(--text)':'var(--text-muted)'}; font-weight:600; font-size:14px; cursor:pointer;">
+              Fields and relations
+            </button>
+            <button type="button" onclick="state.overviewSubTab='rules'; render()"
+              style="padding:10px; border:none; border-bottom:2px solid ${state.overviewSubTab==='rules'?'var(--accent)':'transparent'}; background:${state.overviewSubTab==='rules'?'var(--surface-subtle)':'transparent'}; color:${state.overviewSubTab==='rules'?'var(--text)':'var(--text-muted)'}; font-weight:600; font-size:14px; cursor:pointer;">
+              Rules
+            </button>
+          </div>
+
+          ${state.overviewSubTab === 'fields' ? `
+            <div class="card" id="schemaCanvas"
+              onwheel="handleSchemaWheel(event)"
+              onmousedown="startSchemaPan(event)"
+              style="padding:16px; overflow:auto; cursor:grab; user-select:none; background-color:var(--bg); background-image:radial-gradient(var(--border-strong) 1px, transparent 1px); background-size:18px 18px; min-height:460px; max-height:calc(100vh - 230px);">
+              ${allCols.length === 0
+                ? '<p style="margin:0; color:var(--text-muted);">No collections to visualize.</p>'
+                : `<div id="schemaZoomStage" style="transform:scale(${state.schemaZoom}); transform-origin:top left; display:inline-block;">${svgMarkup}</div>`
+              }
+            </div>
+          ` : `
+            <div class="card" style="padding:14px;">
+              <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;">
+                ${ruleTabs.map((rt) => `
+                  <button type="button" class="btn btn-sm ${state.overviewRuleTab===rt.key?'btn-primary':''}" onclick="state.overviewRuleTab='${rt.key}'; render()">${rt.label}</button>
+                `).join('')}
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <tbody>
+                    ${state.collections.map((c) => {
+                      const val = c[state.overviewRuleTab];
+                      const badge = val === ''
+                        ? `<span class="pill" style="background:var(--accent); color:#ffffff; border-color:var(--accent);">Public</span>`
+                        : val === null || val === undefined
+                        ? `<span class="pill">Admin only</span>`
+                        : `<code style="font-size:13px; color:var(--text);">${esc(val)}</code>`;
+                      return `
+                        <tr onclick="openCollectionModal('${esc(c.name)}')">
+                          <td style="width:220px; font-weight:600;">${esc(c.name)}</td>
+                          <td>${badge}</td>
+                        </tr>
+                      `;
+                    }).join('') || '<tr><td colspan="2">No collections found.</td></tr>'}
+                  </tbody>
+                </table>
+              </div>
+              <div style="padding-top:10px; font-size:12px; color:var(--text-muted);">Total: ${state.collections.length}</div>
+            </div>
+          `}
+        `;
+      }
+
+      if (state.activeTab === 'logs') {
+        return `
+          <div class="page-header">
+            <div class="breadcrumb">Logs</div>
+            <button class="btn" onclick="switchTab('logs')">Refresh</button>
+          </div>
+          <div class="card table-wrap">
+            <table>
+              <thead><tr><th>Method</th><th>Path</th><th>Status</th><th>Duration</th><th>Timestamp</th></tr></thead>
+              <tbody>
+                ${state.logs.map((l) => `
+                  <tr>
+                    <td><span class="pill">${esc(l.method)}</span></td>
+                    <td>${esc(l.path)}</td>
+                    <td>${l.status}</td>
+                    <td>${l.duration_ms} ms</td>
+                    <td>${new Date(l.created).toLocaleString()}</td>
+                  </tr>
+                `).join('') || '<tr><td colspan="5">No logs recorded yet.</td></tr>'}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+
+      if (state.activeTab === 'settings') {
+        const sec = state.settingsSection;
+        const sectionTitles = {
+          application: 'Application',
+          mail: 'Mail settings',
+          storage: 'Files storage',
+          backups: 'Backups',
+          crons: 'Crons',
+          export: 'Export collections',
+          import: 'Import collections',
+          sql: 'SQL console',
+        };
+        return `
+          <div style="width:100%; max-width:860px; margin:0 auto;">
+            <div class="page-header">
+              <div class="breadcrumb">
+                <span class="breadcrumb-muted">Settings /</span>
+                <span>${sectionTitles[sec] || 'Application'}</span>
+              </div>
+            </div>
+            ${renderSettingsSection(sec)}
+          </div>
+        `;
+      }
+
+      if (!activeCol) {
+        return `
+          <div class="page-header">
+            <div class="breadcrumb">Collections</div>
+            <button class="btn btn-primary" onclick="openCollectionModal(null)">+ New collection</button>
+          </div>
+          <div class="card" style="padding:24px;">No collections yet. Create a collection to generate its PostgreSQL table or view.</div>
+        `;
+      }
+
+      const items = state.recordsData?.items || [];
+      const total = state.recordsData?.total_items ?? 0;
+      const totalPages = state.recordsData?.total_pages ?? 1;
+
+      return `
+        <div class="page-header">
+          <div class="breadcrumb">
+            <span class="breadcrumb-muted">Collections /</span>
+            <span>${esc(activeCol.name)}</span>
+            ${!state.settings.hide_controls ? `<button class="icon-btn" title="Edit collection" onclick="openCollectionModal('${esc(activeCol.name)}')">&#9881;</button>` : ''}
+            <button class="icon-btn" title="Refresh records" onclick="loadRecords('${esc(activeCol.name)}', state.recordPage).then(render)">&#8635;</button>
+          </div>
+          <div style="display:flex; gap:8px;">
+            ${!state.settings.hide_controls && state.selectedIds.size > 0 ? `<button class="btn btn-danger" onclick="deleteSelected('${esc(activeCol.name)}')">Delete selected (${state.selectedIds.size})</button>` : ''}
+            <button class="btn" onclick="state.modal={type:'apiPreview'}; render()">&lt;/&gt; API preview</button>
+            ${!state.settings.hide_controls && activeCol.collection_type !== 'view' ? `<button class="btn btn-primary" onclick="openRecordModal(null)">+ New record</button>` : ''}
+          </div>
+        </div>
+
+        <div class="search-bar">
+          <input placeholder="Search term or filter..." value="${esc(state.recordSearch)}"
+            onkeydown="if(event.key==='Enter'){ state.recordSearch=this.value; loadRecords('${esc(activeCol.name)}', 1).then(render); }" />
+          ${state.recordSearch ? `<button class="btn btn-sm" onclick="state.recordSearch=''; loadRecords('${esc(activeCol.name)}', 1).then(render);">Clear</button>` : ''}
+        </div>
+
+        <div class="card table-wrap">
+          <table>
+            <thead>
+              <tr>
+                ${activeCol.collection_type !== 'view' ? `<th style="width:36px;">${renderCheckbox((items.length > 0 && items.every((r) => state.selectedIds.has(r.id))), '', 'toggleSelectAll(!' + (items.length > 0 && items.every((r) => state.selectedIds.has(r.id))) + ')')}</th>` : ''}
+                <th>id</th>
+                ${activeCol.collection_type === 'auth' ? '<th>email</th><th>verified</th>' : ''}
+                ${activeCol.schema.map((f) => `<th>${esc(f.name)}</th>`).join('')}
+                ${activeCol.collection_type !== 'view' ? '<th>created</th>' : ''}
+              </tr>
+            </thead>
+            <tbody>
+              ${items.map((row) => `
+                <tr onclick="openRecordModal('${esc(row.id)}')">
+                  ${activeCol.collection_type !== 'view' ? `
+                    <td onclick="event.stopPropagation()">
+                      ${renderCheckbox(state.selectedIds.has(row.id), '', `toggleSelect('${esc(row.id)}', ${!state.selectedIds.has(row.id)})`)}
+                    </td>
+                  ` : ''}
+                  <td><span class="pill">${esc(String(row.id).slice(0, 8))}</span></td>
+                  ${activeCol.collection_type === 'auth' ? `<td>${esc(row.email)}</td><td>${row.verified ? 'true' : 'false'}</td>` : ''}
+                  ${activeCol.schema.map((f) => `<td>${esc(typeof row[f.name] === 'object' && row[f.name] !== null ? JSON.stringify(row[f.name]) : row[f.name])}</td>`).join('')}
+                  ${activeCol.collection_type !== 'view' ? `<td>${new Date(row.created).toLocaleString()}</td>` : ''}
+                </tr>
+              `).join('') || `<tr><td colspan="12">No records found.</td></tr>`}
+            </tbody>
+          </table>
+        </div>
+
+        <div class="pagination">
+          <span>Total: ${total}</span>
+          <div style="display:flex; gap:6px; align-items:center;">
+            <span>Page ${state.recordPage} of ${totalPages}</span>
+            <button class="btn btn-sm" ${state.recordPage<=1?'disabled':''} onclick="loadRecords('${esc(activeCol.name)}', state.recordPage-1).then(render)">Prev</button>
+            <button class="btn btn-sm" ${state.recordPage>=totalPages?'disabled':''} onclick="loadRecords('${esc(activeCol.name)}', state.recordPage+1).then(render)">Next</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderModal(activeCol) {
+      if (!state.modal) return '';
+
+      if (state.modal.type === 'collection') {
+        const m = state.modal;
+        const isEdit = Boolean(m.isEdit);
+        return `
+          <div class="modal-backdrop">
+            <div class="modal">
+              <div class="modal-header">
+                <h2>${isEdit ? `Edit Collection — ${esc(m.name)}` : 'New Collection'}</h2>
+                <button class="btn btn-sm" onclick="state.modal=null; render()">Close</button>
+              </div>
+              <div class="modal-body">
+                <div style="display:grid; grid-template-columns: 1fr 140px; gap:10px;">
+                  <div class="field">
+                    <label class="label">Name</label>
+                    <input class="input" id="colName" ${isEdit?'disabled':''} value="${esc(m.name)}" placeholder="e.g. posts" />
+                  </div>
+                  <div class="field">
+                    <label class="label">Type</label>
+                    ${isEdit
+                      ? `<input class="input" disabled value="${esc(m.collection_type)}" />`
+                      : renderSearchableSelect('colType', m.collection_type, ['base','auth','view'], 'Select type...', 'onSelectCollectionType')
+                    }
+                  </div>
+                </div>
+
+                ${m.collection_type === 'view' ? `
+                  <div class="field">
+                    <label class="label">SQL SELECT Query</label>
+                    <textarea class="textarea" id="colViewSql" placeholder="SELECT id, title FROM posts">${esc(m.view_query || '')}</textarea>
+                  </div>
+                ` : `
+                  <label class="label">Schema Fields</label>
+                  ${m.fields.map((f, idx) => `
+                    <div class="row-grid">
+                      <input class="input" placeholder="field_name" value="${esc(f.name)}" onchange="state.modal.fields[${idx}].name=this.value" />
+                      ${renderSearchableSelect(`ftype_${idx}`, f.type, ['text','number','bool','email','url','date','json','relation','file'], 'Type...', `onSelectFieldType(${idx})`)}
+                      ${f.type === 'relation'
+                        ? renderSearchableSelect(`frel_${idx}`, f.target_collection || '', state.collections.map((c) => c.name), 'Target table...', `onSelectRelationTarget(${idx})`)
+                        : `<span style="font-size:12px; color:var(--text-muted);">${esc(f.type)}</span>`
+                      }
+                      ${renderCheckbox(Boolean(f.required), 'Req', `toggleFieldRequired(${idx})`)}
+                      <button type="button" class="btn" style="width:38px; height:38px; padding:0; justify-content:center;" title="Remove field" onclick="state.modal.fields.splice(${idx},1); render()"><svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M4 4L12 12M12 4L4 12" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></button>
+                    </div>
+                  `).join('')}
+                  <button class="btn btn-sm" style="margin-bottom:14px;" onclick="syncColDraft(); state.modal.fields.push({name:'',type:'text',required:false}); render()">+ Add Field</button>
+                `}
+
+                <div style="border-top:1px solid var(--border); padding-top:12px;">
+                  <label class="label">API Access Rules (blank = public, @request.auth.id != "" = signed in, null = admin only)</label>
+                  <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px;">
+                    <div class="field"><label class="label">listRule</label><input class="input" id="ruleList" placeholder="null (admin only)" value="${m.list_rule === null ? '' : esc(m.list_rule)}" /></div>
+                    <div class="field"><label class="label">viewRule</label><input class="input" id="ruleView" placeholder="null (admin only)" value="${m.view_rule === null ? '' : esc(m.view_rule)}" /></div>
+                    <div class="field"><label class="label">createRule</label><input class="input" id="ruleCreate" placeholder="null (admin only)" value="${m.create_rule === null ? '' : esc(m.create_rule)}" /></div>
+                    <div class="field"><label class="label">updateRule</label><input class="input" id="ruleUpdate" placeholder="null (admin only)" value="${m.update_rule === null ? '' : esc(m.update_rule)}" /></div>
+                  </div>
+                </div>
+              </div>
+              <div class="modal-footer">
+                <div>
+                  ${isEdit ? `<button class="btn btn-danger" onclick="deleteCollection('${esc(m.name)}')">Delete Collection</button>` : ''}
+                </div>
+                <div style="display:flex; gap:8px;">
+                  <button class="btn" onclick="state.modal=null; render()">Cancel</button>
+                  <button class="btn btn-primary" onclick="submitCollection()">${isEdit ? 'Save Changes' : 'Create'}</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      if (state.modal.type === 'record' && activeCol) {
+        const rec = state.modal.record;
+        const isEdit = Boolean(rec);
+        return `
+          <div class="modal-backdrop">
+            <div class="modal">
+              <div class="modal-header">
+                <h2>${isEdit ? `Edit ${esc(activeCol.name)} record` : `New ${esc(activeCol.name)} record`}</h2>
+                <button class="btn btn-sm" onclick="state.modal=null; render()">Close</button>
+              </div>
+              <div class="modal-body">
+                ${activeCol.collection_type === 'auth' ? `
+                  <div class="field">
+                    <label class="label">email *</label>
+                    <input class="input" id="rec_email" type="email" value="${esc(rec?.email || '')}" />
+                  </div>
+                  <div class="field">
+                    <label class="label">password ${isEdit ? '(leave blank to keep)' : '*'}</label>
+                    <input class="input" id="rec_password" type="password" />
+                  </div>
+                ` : ''}
+                ${activeCol.schema.map((f) => {
+                  const val = rec ? rec[f.name] : '';
+                  const strVal = typeof val === 'object' && val !== null ? JSON.stringify(val) : (val ?? '');
+                  return `
+                    <div class="field">
+                      <label class="label">${esc(f.name)} (${esc(f.type)})${f.required ? ' *' : ''}</label>
+                      <input class="input" id="rec_${esc(f.name)}" value="${esc(strVal)}" placeholder="Enter ${esc(f.type)}" />
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+              <div class="modal-footer">
+                <div>
+                  ${isEdit && activeCol.collection_type !== 'view' ? `<button class="btn btn-danger" onclick="deleteRecord('${esc(activeCol.name)}', '${esc(rec.id)}')">Delete</button>` : ''}
+                </div>
+                <div style="display:flex; gap:8px;">
+                  <button class="btn" onclick="state.modal=null; render()">Cancel</button>
+                  ${activeCol.collection_type !== 'view' ? `<button class="btn btn-primary" onclick="submitRecord()">${isEdit ? 'Save Changes' : 'Create'}</button>` : ''}
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      if (state.modal.type === 'apiPreview' && activeCol) {
+        const base = `${location.origin}/api/collections/${activeCol.name}`;
+        return `
+          <div class="modal-backdrop">
+            <div class="modal">
+              <div class="modal-header">
+                <h2>API Preview — ${esc(activeCol.name)}</h2>
+                <button class="btn btn-sm" onclick="state.modal=null; render()">Close</button>
+              </div>
+              <div class="modal-body">
+                <label class="label">List / Search Records</label>
+                <pre class="code">GET ${esc(base)}/records?page=1&perPage=30&sort=-created</pre>
+                <label class="label">View Record</label>
+                <pre class="code">GET ${esc(base)}/records/:id</pre>
+                <label class="label">Create Record</label>
+                <pre class="code">POST ${esc(base)}/records</pre>
+                <label class="label">Update Record</label>
+                <pre class="code">PATCH ${esc(base)}/records/:id</pre>
+                <label class="label">Delete Record</label>
+                <pre class="code">DELETE ${esc(base)}/records/:id</pre>
+                ${activeCol.collection_type === 'auth' ? `
+                  <label class="label">Auth With Password</label>
+                  <pre class="code">POST ${esc(base)}/auth-with-password\n{ "identity": "user@example.com", "password": "..." }</pre>
+                ` : ''}
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      if (state.modal.type === 'newAdmin') {
+        return `
+          <div class="modal-backdrop">
+            <div class="modal">
+              <div class="modal-header">
+                <h2>Add Superuser Admin</h2>
+                <button class="btn btn-sm" onclick="state.modal=null; render()">Close</button>
+              </div>
+              <div class="modal-body">
+                <div class="field"><label class="label">Email</label><input class="input" id="newAdminEmail" type="email" /></div>
+                <div class="field"><label class="label">Password</label><input class="input" id="newAdminPass" type="password" /></div>
+              </div>
+              <div class="modal-footer">
+                <div></div>
+                <div style="display:flex; gap:8px;">
+                  <button class="btn" onclick="state.modal=null; render()">Cancel</button>
+                  <button class="btn btn-primary" onclick="submitNewAdmin()">Save Admin</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+      return '';
+    }
+
+    function renderCheckbox(checked, label, onclickExpr) {
+      return `
+        <button type="button" class="cb-btn" onclick="${onclickExpr}">
+          <span class="cb-box ${checked ? 'checked' : ''}">
+            ${checked ? `<svg width="11" height="11" viewBox="0 0 12 12" fill="none"><path d="M2.2 6.2L4.8 8.8L9.8 3.4" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>` : ''}
+          </span>
+          ${label ? `<span>${esc(label)}</span>` : ''}
+        </button>
+      `;
+    }
+
+    function toggleFieldRequired(idx) {
+      state.modal.fields[idx].required = !state.modal.fields[idx].required;
+      render();
+    }
+
+    function renderSearchableSelect(id, selectedVal, options, placeholder, callbackExpr) {
+      const optsJson = esc(JSON.stringify(options));
+      return `
+        <div class="ss-wrap" id="ss_${id}">
+          <div class="ss-input-box">
+            <input
+              type="text"
+              class="input ss-input"
+              value="${esc(selectedVal || '')}"
+              placeholder="${esc(placeholder)}"
+              data-selected="${esc(selectedVal || '')}"
+              data-options="${optsJson}"
+              data-cb="${esc(callbackExpr)}"
+              onfocus="openSS('${id}', true)"
+              oninput="openSS('${id}', false)"
+              onblur="closeSS('${id}')"
+              onkeydown="if(event.key==='Escape'){ this.blur(); }"
+            />
+            <span class="ss-chevron">&#9662;</span>
+          </div>
+          <div class="ss-menu" id="ss_menu_${id}" style="display:none;"></div>
+        </div>
+      `;
+    }
+
+    function openSS(id, showAll) {
+      const wrap = document.getElementById(`ss_${id}`);
+      const menu = document.getElementById(`ss_menu_${id}`);
+      if (!wrap || !menu) return;
+      const input = wrap.querySelector('input');
+      const options = JSON.parse(input.dataset.options || '[]');
+      const selected = input.dataset.selected || '';
+      if (showAll) {
+        input.value = '';
+      }
+      const q = input.value.trim().toLowerCase();
+      const filtered = q ? options.filter((o) => o.toLowerCase().includes(q)) : options;
+      if (filtered.length === 0) {
+        menu.innerHTML = '<div class="ss-empty">No matching options</div>';
+      } else {
+        menu.innerHTML = filtered.map((opt) => `
+          <button type="button" class="ss-opt ${opt === selected ? 'selected' : ''}"
+            onmousedown="event.preventDefault(); pickSS('${id}', '${esc(opt)}')">${esc(opt)}</button>
+        `).join('');
+      }
+      menu.style.display = 'block';
+    }
+
+    function pickSS(id, val) {
+      const wrap = document.getElementById(`ss_${id}`);
+      const menu = document.getElementById(`ss_menu_${id}`);
+      if (!wrap || !menu) return;
+      const input = wrap.querySelector('input');
+      input.value = val;
+      input.dataset.selected = val;
+      menu.style.display = 'none';
+      const cb = input.dataset.cb;
+      if (cb === 'onSelectCollectionType') {
+        state.modal.collection_type = val;
         render();
+      } else if (cb.startsWith('onSelectFieldType(')) {
+        const idx = Number(cb.slice(18, -1));
+        state.modal.fields[idx].type = val;
+        render();
+      } else if (cb === 'onSelectAccentColor') {
+        state.settings.accent_color = val;
+        document.documentElement.style.setProperty('--accent', val);
+        render();
+      } else if (cb === 'onSelectIpPriority') {
+        state.settings.ip_priority = val;
+      } else if (cb.startsWith('onSelectRateAudience(')) {
+        const idx = Number(cb.slice(21, -1));
+        state.settings.rate_limit_rules[idx].audience = val;
+      } else if (cb.startsWith('onSelectRelationTarget(')) {
+        const idx = Number(cb.slice(23, -1));
+        state.modal.fields[idx].target_collection = val;
+      }
+    }
+
+    function closeSS(id) {
+      const wrap = document.getElementById(`ss_${id}`);
+      const menu = document.getElementById(`ss_menu_${id}`);
+      if (!wrap || !menu) return;
+      const input = wrap.querySelector('input');
+      input.value = input.dataset.selected || '';
+      menu.style.display = 'none';
+    }
+
+    function setSchemaZoom(next) {
+      state.schemaZoom = Math.min(2.5, Math.max(0.25, Math.round(next * 100) / 100));
+      const stage = document.getElementById('schemaZoomStage');
+      const label = document.getElementById('schemaZoomLabel');
+      if (stage) stage.style.transform = `scale(${state.schemaZoom})`;
+      if (label) label.textContent = `${Math.round(state.schemaZoom * 100)}%`;
+    }
+
+    function fitSchemaToCanvas() {
+      const canvas = document.getElementById('schemaCanvas');
+      const svg = document.getElementById('schemaSvgEl');
+      if (!canvas || !svg) return;
+      const svgW = Number(svg.getAttribute('width')) || svg.clientWidth || 1;
+      const svgH = Number(svg.getAttribute('height')) || svg.clientHeight || 1;
+      const availW = Math.max(200, canvas.clientWidth - 32);
+      const availH = Math.max(200, canvas.clientHeight - 32);
+      const fitScale = Math.min(1, availW / svgW, availH / svgH);
+      setSchemaZoom(fitScale);
+      canvas.scrollLeft = 0;
+      canvas.scrollTop = 0;
+    }
+
+    let schemaPan = { active: false, startX: 0, startY: 0, scrollL: 0, scrollT: 0 };
+
+    function startSchemaPan(e) {
+      if (e.button !== 0) return;
+      const canvas = document.getElementById('schemaCanvas');
+      if (!canvas) return;
+      schemaPan = {
+        active: true,
+        startX: e.clientX,
+        startY: e.clientY,
+        scrollL: canvas.scrollLeft,
+        scrollT: canvas.scrollTop,
+      };
+      canvas.style.cursor = 'grabbing';
+    }
+
+    window.addEventListener('mousemove', (e) => {
+      if (!schemaPan.active) return;
+      const canvas = document.getElementById('schemaCanvas');
+      if (!canvas) return;
+      canvas.scrollLeft = schemaPan.scrollL - (e.clientX - schemaPan.startX);
+      canvas.scrollTop = schemaPan.scrollT - (e.clientY - schemaPan.startY);
+    });
+
+    window.addEventListener('mouseup', () => {
+      if (!schemaPan.active) return;
+      schemaPan.active = false;
+      const canvas = document.getElementById('schemaCanvas');
+      if (canvas) canvas.style.cursor = 'grab';
+    });
+
+    function handleSchemaWheel(e) {
+      e.preventDefault();
+      const delta = e.deltaY < 0 ? 0.1 : -0.1;
+      setSchemaZoom(state.schemaZoom + delta);
+    }
+
+    function buildSchemaSvg(collections) {
+      if (!collections || collections.length === 0) return '';
+      const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+      const cardBg = isDark ? '#1e293b' : '#ffffff';
+      const headBg = isDark ? '#334155' : '#606E8C';
+      const strokeCol = isDark ? '#475569' : '#cbd5e1';
+      const rowBorder = isDark ? '#334155' : '#f1f5f9';
+      const textCol = isDark ? '#f8fafc' : '#0f172a';
+      const mutedCol = isDark ? '#94a3b8' : '#64748b';
+      const lineCol = isDark ? '#94a3b8' : '#606E8C';
+
+      const cardW = 240;
+      const headerH = 36;
+      const rowH = 26;
+      const padX = 48;
+      const padY = 40;
+      const gapX = 80;
+      const gapY = 56;
+      const colsPerRow = Math.max(1, Math.min(4, collections.length));
+
+      const layout = {};
+      let maxRowH = 0;
+      let curY = padY;
+      let maxW = 0;
+
+      collections.forEach((c, idx) => {
+        const colIdx = idx % colsPerRow;
+        if (colIdx === 0 && idx > 0) {
+          curY += maxRowH + gapY;
+          maxRowH = 0;
+        }
+        const rows = [];
+        if (c.collection_type !== 'view') {
+          rows.push({ name: 'id', type: 'uuid', icon: 'T', isRel: false });
+        }
+        if (c.collection_type === 'auth') {
+          rows.push({ name: 'password', type: 'Hidden', icon: '*', isRel: false, hiddenBadge: true });
+          rows.push({ name: 'email', type: 'email', icon: '@', isRel: false });
+          rows.push({ name: 'verified', type: 'bool', icon: 'o', isRel: false });
+        }
+        (c.schema || []).forEach((f) => {
+          const icon = f.type === 'number' ? '#' : f.type === 'email' ? '@' : f.type === 'relation' ? '<>' : f.type === 'date' ? 'D' : 'T';
+          rows.push({
+            name: f.name,
+            type: f.type === 'relation' ? 'single' : f.type,
+            icon,
+            isRel: f.type === 'relation',
+            target: f.target_collection || '',
+            hiddenBadge: Boolean(f.hidden),
+          });
+        });
+        if (c.collection_type !== 'view' && c.collection_type !== 'system') {
+          rows.push({ name: 'created', type: 'date', icon: 'D', isRel: false });
+          rows.push({ name: 'updated', type: 'date', icon: 'D', isRel: false });
+        }
+        if (rows.length === 0) rows.push({ name: '(view query)', type: 'sql', icon: 'T', isRel: false });
+
+        const h = headerH + rows.length * rowH + 8;
+        const x = padX + colIdx * (cardW + gapX);
+        const y = curY;
+        if (h > maxRowH) maxRowH = h;
+        if (x + cardW + padX > maxW) maxW = x + cardW + padX;
+        layout[c.name] = { col: c, x, y, w: cardW, h, rows };
       });
-    });
 
-    document.getElementById('themeBtn').addEventListener('click', () => {
-      state.theme = state.theme === 'dark' ? 'light' : 'dark';
-      saveState();
+      const totalH = curY + maxRowH + padY;
+      const totalW = Math.max(maxW, 640);
+
+      let edgesSvg = '';
+      Object.values(layout).forEach((src) => {
+        src.rows.forEach((r, rIdx) => {
+          if (!r.isRel || !r.target || !layout[r.target]) return;
+          const dst = layout[r.target];
+          const y1 = src.y + headerH + rIdx * rowH + rowH / 2 + 4;
+          const y2 = dst.y + headerH + rowH / 2 + 4;
+          const goRight = dst.x >= src.x;
+          const x1 = goRight ? src.x + src.w : src.x;
+          const x2 = goRight ? dst.x : dst.x + dst.w;
+          const midX = (x1 + x2) / 2;
+          edgesSvg += `
+            <path d="M ${x1} ${y1} L ${midX} ${y1} L ${midX} ${y2} L ${x2} ${y2}"
+              fill="none" stroke="${lineCol}" stroke-width="1.75" marker-end="url(#pg-arrow)" />
+            <circle cx="${x1}" cy="${y1}" r="3" fill="${lineCol}" />
+          `;
+        });
+      });
+
+      let nodesSvg = '';
+      Object.values(layout).forEach((node) => {
+        const c = node.col;
+        let rowsSvg = '';
+        node.rows.forEach((r, rIdx) => {
+          const ry = node.y + headerH + rIdx * rowH + 4;
+          rowsSvg += `
+            <line x1="${node.x}" y1="${ry + rowH - 2}" x2="${node.x + node.w}" y2="${ry + rowH - 2}" stroke="${rowBorder}" stroke-width="1" />
+            <text x="${node.x + 12}" y="${ry + 16}" font-size="11" font-family="monospace" fill="${mutedCol}">${esc(r.icon)}</text>
+            <text x="${node.x + 30}" y="${ry + 16}" font-size="12" font-family="Noto Sans, Segoe UI, sans-serif" fill="${textCol}">${esc(r.name)}</text>
+            ${r.hiddenBadge
+              ? `<rect x="${node.x + node.w - 56}" y="${ry + 4}" width="44" height="16" rx="3" fill="#991b1b" /><text x="${node.x + node.w - 34}" y="${ry + 15}" text-anchor="middle" font-size="10" font-family="Noto Sans, Segoe UI, sans-serif" fill="#ffffff">Hidden</text>`
+              : `<text x="${node.x + node.w - 12}" y="${ry + 16}" text-anchor="end" font-size="11" font-family="Noto Sans, Segoe UI, sans-serif" fill="${mutedCol}">${esc(r.type)}</text>`
+            }
+          `;
+        });
+        nodesSvg += `
+          <g>
+            <rect x="${node.x}" y="${node.y}" width="${node.w}" height="${node.h}" rx="6" fill="${cardBg}" stroke="${strokeCol}" stroke-width="1" />
+            <path d="M ${node.x} ${node.y + 6} Q ${node.x} ${node.y} ${node.x + 6} ${node.y} L ${node.x + node.w - 6} ${node.y} Q ${node.x + node.w} ${node.y} ${node.x + node.w} ${node.y + 6} L ${node.x + node.w} ${node.y + headerH} L ${node.x} ${node.y + headerH} Z" fill="${headBg}" />
+            <text x="${node.x + node.w / 2}" y="${node.y + 23}" text-anchor="middle" font-size="13" font-weight="600" font-family="Noto Sans, Segoe UI, sans-serif" fill="#ffffff">${esc(c.name)}</text>
+            ${rowsSvg}
+          </g>
+        `;
+      });
+
+      return `
+        <svg id="schemaSvgEl" xmlns="http://www.w3.org/2000/svg" width="${totalW}" height="${totalH}" viewBox="0 0 ${totalW} ${totalH}" style="display:block; background:transparent;">
+          <defs>
+            <marker id="pg-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="${lineCol}" />
+            </marker>
+          </defs>
+          ${edgesSvg}
+          ${nodesSvg}
+        </svg>
+      `;
+    }
+
+    function downloadBlob(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    function exportSchemaSvg() {
+      const svg = buildSchemaSvg(state.collections);
+      downloadBlob(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }), 'pgpocket-schema.svg');
+      toast('Exported pgpocket-schema.svg');
+    }
+
+    function exportSchemaPng() {
+      const svg = buildSchemaSvg(state.collections);
+      const img = new Image();
+      const svgBlob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' });
+      const url = URL.createObjectURL(svgBlob);
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        canvas.width = img.width * 2;
+        canvas.height = img.height * 2;
+        const ctx = canvas.getContext('2d');
+        ctx.scale(2, 2);
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(0, 0, img.width, img.height);
+        ctx.drawImage(img, 0, 0);
+        URL.revokeObjectURL(url);
+        canvas.toBlob((pngBlob) => {
+          downloadBlob(pngBlob, 'pgpocket-schema.png');
+          toast('Exported pgpocket-schema.png');
+        }, 'image/png');
+      };
+      img.src = url;
+    }
+
+    function exportSchemaSql() {
+      const lines = state.collections.map((c) => {
+        if (c.collection_type === 'view') {
+          return `CREATE OR REPLACE VIEW "${c.name}" AS\n${c.view_query || 'SELECT 1'};\n`;
+        }
+        const cols = [
+          '  "id" uuid PRIMARY KEY DEFAULT gen_random_uuid()',
+          '  "created" timestamptz NOT NULL DEFAULT now()',
+          '  "updated" timestamptz NOT NULL DEFAULT now()',
+        ];
+        if (c.collection_type === 'auth') {
+          cols.push('  "email" text UNIQUE NOT NULL');
+          cols.push('  "password_hash" text NOT NULL');
+          cols.push('  "verified" boolean NOT NULL DEFAULT false');
+        }
+        (c.schema || []).forEach((f) => {
+          const nn = f.required ? ' NOT NULL' : '';
+          if (f.type === 'relation') {
+            cols.push(`  "${f.name}" uuid${nn} REFERENCES "${f.target_collection}"(id) ON DELETE SET NULL`);
+          } else {
+            const pgType = f.type === 'number' ? 'double precision' : f.type === 'bool' ? 'boolean' : f.type === 'date' ? 'timestamptz' : f.type === 'json' ? 'jsonb' : 'text';
+            cols.push(`  "${f.name}" ${pgType}${nn}`);
+          }
+        });
+        return `CREATE TABLE IF NOT EXISTS "${c.name}" (\n${cols.join(',\n')}\n);\n`;
+      }).join('\n');
+      downloadBlob(new Blob([lines], { type: 'text/sql;charset=utf-8' }), 'pgpocket-schema.sql');
+      toast('Exported pgpocket-schema.sql');
+    }
+
+    function syncColDraft() {
+      const nameEl = document.getElementById('colName');
+      if (nameEl) state.modal.name = nameEl.value;
+    }
+
+    async function selectCollection(name) {
+      state.activeTab = 'collections';
+      state.selectedCollection = name;
+      state.recordSearch = '';
+      await loadRecords(name, 1);
       render();
-    });
+    }
 
-    document.getElementById('resetDemoBtn').addEventListener('click', () => {
-      state = createInitialState();
-      saveState();
-      toast('Demo data reset');
+    function renderSettingsSection(sec) {
+      if (sec === 'mail') {
+        return `
+          <div class="card" style="padding:18px; width:100%;">
+            <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px;">
+              <div class="field"><label class="label">Sender Name</label><input class="input" id="setSenderName" value="${esc(state.settings.sender_name)}" /></div>
+              <div class="field"><label class="label">Sender Address</label><input class="input" id="setSenderAddr" value="${esc(state.settings.sender_address)}" /></div>
+              <div class="field"><label class="label">SMTP Host</label><input class="input" id="setSmtpHost" value="${esc(state.settings.smtp_host)}" placeholder="smtp.example.com" /></div>
+              <div class="field"><label class="label">SMTP Port</label><input class="input" type="number" id="setSmtpPort" value="${state.settings.smtp_port}" /></div>
+              <div class="field"><label class="label">SMTP Username</label><input class="input" id="setSmtpUser" value="${esc(state.settings.smtp_username)}" /></div>
+              <div class="field"><label class="label">SMTP Password</label><input class="input" type="password" id="setSmtpPass" value="${esc(state.settings.smtp_password)}" /></div>
+            </div>
+            <button class="btn btn-primary" onclick="saveSettings()">Save Mail Settings</button>
+          </div>
+        `;
+      }
+
+      if (sec === 'storage') {
+        return `
+          <div class="card" style="padding:18px; width:100%;">
+            <div class="field">
+              ${renderCheckbox(Boolean(state.settings.s3_enabled), 'Use S3-compatible external storage (otherwise local pg_data/storage/)', 'toggleS3()')}
+            </div>
+            <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px; margin-top:12px;">
+              <div class="field"><label class="label">S3 Endpoint</label><input class="input" id="setS3Endpoint" value="${esc(state.settings.s3_endpoint)}" placeholder="https://s3.amazonaws.com" /></div>
+              <div class="field"><label class="label">Bucket Name</label><input class="input" id="setS3Bucket" value="${esc(state.settings.s3_bucket)}" /></div>
+              <div class="field"><label class="label">Region</label><input class="input" id="setS3Region" value="${esc(state.settings.s3_region)}" placeholder="us-east-1" /></div>
+            </div>
+            <button class="btn btn-primary" onclick="saveSettings()">Save Storage Settings</button>
+          </div>
+        `;
+      }
+
+      if (sec === 'backups') {
+        return `
+          <div class="card" style="padding:18px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+              <h2 style="margin:0; font-size:16px;">Database Backups</h2>
+              <button class="btn btn-primary" onclick="createBackup()">+ Initialize New Backup</button>
+            </div>
+            <table>
+              <thead><tr><th>Backup File</th><th>Size</th><th>Created</th><th style="text-align:right;">Actions</th></tr></thead>
+              <tbody>
+                ${state.backups.map((b) => `
+                  <tr>
+                    <td>${esc(b.name)}</td>
+                    <td>${(b.size / 1024).toFixed(1)} KB</td>
+                    <td>${new Date(b.created).toLocaleString()}</td>
+                    <td style="text-align:right;">
+                      <a class="btn btn-sm" href="/api/backups/${encodeURIComponent(b.name)}" style="text-decoration:none;">Download</a>
+                      <button class="btn btn-sm btn-danger" onclick="deleteBackup('${esc(b.name)}')">Delete</button>
+                    </td>
+                  </tr>
+                `).join('') || '<tr><td colspan="4">No backups created yet.</td></tr>'}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+
+      if (sec === 'crons') {
+        return `
+          <div class="card" style="padding:18px;">
+            <h2 style="margin:0 0 12px; font-size:16px;">Scheduled Jobs</h2>
+            <table>
+              <thead><tr><th>Job ID</th><th>Schedule</th><th>Description</th></tr></thead>
+              <tbody>
+                <tr><td><code>__pgpocketLogsCleanup__</code></td><td><code>0 0 * * *</code></td><td>Prune API logs older than 7 days</td></tr>
+                <tr><td><code>__pgpocketAutoBackup__</code></td><td><code>0 2 * * *</code></td><td>Automatic daily JSON/PostgreSQL snapshot</td></tr>
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+
+      if (sec === 'export') {
+        const exportJson = JSON.stringify(
+          state.collections.map((c) => ({
+            name: c.name,
+            collection_type: c.collection_type,
+            schema: c.schema,
+            view_query: c.view_query,
+            list_rule: c.list_rule,
+            view_rule: c.view_rule,
+            create_rule: c.create_rule,
+            update_rule: c.update_rule,
+            delete_rule: c.delete_rule,
+          })),
+          null,
+          2
+        );
+        return `
+          <div class="card" style="padding:18px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+              <h2 style="margin:0; font-size:16px;">Export Collections Schema</h2>
+              <div style="display:flex; gap:8px;">
+                <button class="btn" onclick="navigator.clipboard.writeText(document.getElementById('exportJsonBox').value).then(()=>toast('Copied JSON!'))">Copy</button>
+                <button class="btn btn-primary" onclick="downloadBlob(new Blob([document.getElementById('exportJsonBox').value],{type:'application/json'}),'pgpocket-collections.json')">Download JSON</button>
+              </div>
+            </div>
+            <textarea class="textarea" id="exportJsonBox" style="height:320px;" readonly>${esc(exportJson)}</textarea>
+          </div>
+        `;
+      }
+
+      if (sec === 'import') {
+        return `
+          <div class="card" style="padding:18px;">
+            <h2 style="margin:0 0 10px; font-size:16px;">Import Collections JSON</h2>
+            <textarea class="textarea" id="importJsonBox" style="height:260px;" placeholder='[{"name":"notes","collection_type":"base","schema":[{"name":"body","type":"text","required":true}]}]'></textarea>
+            <div style="margin-top:12px;">
+              <button class="btn btn-primary" onclick="submitImportCollections()">Import Collections</button>
+            </div>
+          </div>
+        `;
+      }
+
+      if (sec === 'sql') {
+        const res = state.sqlResult;
+        return `
+          <div class="card" style="padding:18px;">
+            <h2 style="margin:0 0 10px; font-size:16px;">PostgreSQL Console</h2>
+            <textarea class="textarea" id="sqlConsoleInput" spellcheck="false" style="height:120px;" placeholder="Enter a PostgreSQL query...">${esc(state.sqlQuery)}</textarea>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-top:10px; margin-bottom:14px;">
+              <span style="font-size:12px; color:var(--text-muted);">${res ? `${res.row_count} rows in ${res.duration_ms} ms` : 'Run any SQL query against PostgreSQL'}</span>
+              <button class="btn btn-primary" onclick="runSqlConsole()">Run Query</button>
+            </div>
+            ${state.sqlError ? `<div style="padding:10px 12px; margin-bottom:12px; border-radius:6px; border:1px solid #fecaca; background:#fef2f2; color:#991b1b; font-size:13px;">${esc(state.sqlError)}</div>` : ''}
+            ${res ? `
+              <div class="table-wrap">
+                <table>
+                  <thead><tr>${res.columns.map((c) => `<th>${esc(c)}</th>`).join('')}</tr></thead>
+                  <tbody>
+                    ${res.rows.map((r) => `<tr>${res.columns.map((c) => `<td>${esc(typeof r[c]==='object' && r[c]!==null ? JSON.stringify(r[c]) : r[c])}</td>`).join('')}</tr>`).join('') || '<tr><td>No rows</td></tr>'}
+                  </tbody>
+                </table>
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }
+
+      // Default: 'application'
+      const acc = state.expandedAppAcc;
+      const accentOptions = ['#606E8C', '#1055c9', '#0284c7', '#0f766e', '#7c3aed', '#b91c1c', '#0f172a'];
+      return `
+        <div style="width:100%;">
+          <div style="display:grid; grid-template-columns: 1fr 1fr 170px; gap:14px; margin-bottom:18px;">
+            <div class="field" style="margin:0;">
+              <label class="label">Application name *</label>
+              <input class="input" id="setAppName" value="${esc(state.settings.app_name)}" />
+            </div>
+            <div class="field" style="margin:0;">
+              <label class="label">Application URL *</label>
+              <input class="input" id="setAppUrl" value="${esc(state.settings.app_url)}" />
+            </div>
+            <div class="field" style="margin:0;">
+              <label class="label">Accent</label>
+              <div style="display:flex; align-items:center; gap:6px;">
+                <span style="width:18px; height:38px; border-radius:4px; background:${esc(state.settings.accent_color)}; border:1px solid var(--border-strong); flex-shrink:0;"></span>
+                ${renderSearchableSelect('setAccent', state.settings.accent_color, accentOptions, 'Accent...', 'onSelectAccentColor')}
+              </div>
+            </div>
+          </div>
+
+          <div class="acc-list">
+            <div class="acc-item">
+              <button type="button" class="acc-head" onclick="toggleAppAcc('batch')">
+                <span class="acc-left">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="6" rx="1"/><rect x="3" y="14" width="18" height="6" rx="1"/></svg>
+                  <span>Batch Web API</span>
+                </span>
+                <span class="acc-right">
+                  <span class="status-pill ${state.settings.batch_enabled ? 'status-enabled' : 'status-disabled'}">${state.settings.batch_enabled ? 'Enabled' : 'Disabled'}</span>
+                  <span>&#9662;</span>
+                </span>
+              </button>
+              ${acc === 'batch' ? `
+                <div class="acc-body">
+                  <div style="display:flex; align-items:center; gap:10px; margin-bottom:14px;">
+                    <button type="button" class="toggle-btn ${state.settings.batch_enabled ? 'on' : ''}" onclick="state.settings.batch_enabled=!state.settings.batch_enabled; render()"><span class="toggle-knob"></span></button>
+                    <span style="font-size:13px; font-weight:500;">Enable</span>
+                  </div>
+                  <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:12px;">
+                    <div class="field" style="margin:0;">
+                      <label class="label">Max requests in a batch *</label>
+                      <input class="input" type="number" value="${state.settings.batch_max_requests}" onchange="state.settings.batch_max_requests=Number(this.value||50)" />
+                    </div>
+                    <div class="field" style="margin:0;">
+                      <label class="label">Max processing time (seconds) *</label>
+                      <input class="input" type="number" value="${state.settings.batch_timeout_sec}" onchange="state.settings.batch_timeout_sec=Number(this.value||3)" />
+                    </div>
+                    <div class="field" style="margin:0;">
+                      <label class="label">Max body size (bytes)</label>
+                      <input class="input" type="number" value="${state.settings.batch_max_body_size ?? ''}" placeholder="Default to 128MB" onchange="state.settings.batch_max_body_size=this.value?Number(this.value):null" />
+                    </div>
+                  </div>
+                </div>
+              ` : ''}
+            </div>
+
+            <div class="acc-item">
+              <button type="button" class="acc-head" onclick="toggleAppAcc('proxy')">
+                <span class="acc-left">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+                  <span>IP proxy headers</span>
+                </span>
+                <span class="acc-right">
+                  <span class="status-pill ${state.settings.ip_proxy_enabled ? 'status-enabled' : 'status-disabled'}">${state.settings.ip_proxy_enabled ? 'Enabled' : 'Disabled'}</span>
+                  <span>&#9662;</span>
+                </span>
+              </button>
+              ${acc === 'proxy' ? `
+                <div class="acc-body">
+                  <div style="border:1px solid var(--border-strong); background:var(--surface); border-radius:6px; padding:10px 14px; margin-bottom:12px; font-size:13px;">
+                    <div><strong>Resolved user IP:</strong> ${esc(state.clientIpInfo.ip)}</div>
+                    <div><strong>Detected proxy header:</strong> ${esc(state.clientIpInfo.header)}</div>
+                  </div>
+                  <p style="margin:0 0 12px; font-size:12px; color:var(--text-muted); line-height:1.5;">
+                    When PgPocket is behind a reverse proxy (e.g. NGINX, Cloudflare, Fly), list the trusted headers below to extract the real client IP for rate limiting and logs. Clear the field if not behind a proxy.
+                  </p>
+                  <div style="display:grid; grid-template-columns: 1fr 200px; gap:12px; margin-bottom:8px;">
+                    <div class="field" style="margin:0;">
+                      <label class="label">Trusted IP proxy headers</label>
+                      <input class="input" id="setProxyHeaders" placeholder="Leave empty to disable" value="${esc(state.settings.trusted_proxy_headers)}" oninput="state.settings.trusted_proxy_headers=this.value; state.settings.ip_proxy_enabled=Boolean(this.value.trim());" />
+                    </div>
+                    <div class="field" style="margin:0;">
+                      <label class="label">IP priority *</label>
+                      ${renderSearchableSelect('setIpPriority', state.settings.ip_priority, ['Use rightmost IP', 'Use leftmost IP'], 'Priority...', 'onSelectIpPriority')}
+                    </div>
+                  </div>
+                  <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; font-size:12px; color:var(--text-muted);">
+                    <span>Suggestions:</span>
+                    ${['X-Forwarded-For', 'Fly-Client-IP', 'CF-Connecting-IP'].map((h) => `<button type="button" class="pill" style="cursor:pointer;" onclick="appendProxyHeader('${h}')">${h}</button>`).join('')}
+                  </div>
+                </div>
+              ` : ''}
+            </div>
+
+            <div class="acc-item">
+              <button type="button" class="acc-head" onclick="toggleAppAcc('rate')">
+                <span class="acc-left">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+                  <span>Rate limiting</span>
+                </span>
+                <span class="acc-right">
+                  <span class="status-pill ${state.settings.rate_limit_enabled ? 'status-enabled' : 'status-disabled'}">${state.settings.rate_limit_enabled ? 'Enabled' : 'Disabled'}</span>
+                  <span>&#9662;</span>
+                </span>
+              </button>
+              ${acc === 'rate' ? `
+                <div class="acc-body">
+                  <div style="display:flex; align-items:center; gap:10px; margin-bottom:14px;">
+                    <button type="button" class="toggle-btn ${state.settings.rate_limit_enabled ? 'on' : ''}" onclick="state.settings.rate_limit_enabled=!state.settings.rate_limit_enabled; render()"><span class="toggle-knob"></span></button>
+                    <span style="font-size:13px; font-weight:500;">Enable</span>
+                  </div>
+                  <div class="card" style="margin-bottom:12px;">
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>Rate limit label</th>
+                          <th style="width:130px;">Max requests</th>
+                          <th style="width:130px;">Interval (sec)</th>
+                          <th style="width:140px;">Targeted users</th>
+                          <th style="width:44px;"></th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        ${(state.settings.rate_limit_rules || []).map((rule, idx) => `
+                          <tr>
+                            <td><input class="input" style="height:32px;" value="${esc(rule.label)}" onchange="state.settings.rate_limit_rules[${idx}].label=this.value" /></td>
+                            <td><input class="input" style="height:32px;" type="number" value="${rule.max_requests}" onchange="state.settings.rate_limit_rules[${idx}].max_requests=Number(this.value||1)" /></td>
+                            <td><input class="input" style="height:32px;" type="number" value="${rule.interval_sec}" onchange="state.settings.rate_limit_rules[${idx}].interval_sec=Number(this.value||1)" /></td>
+                            <td>${renderSearchableSelect(`rl_aud_${idx}`, rule.audience, ['All', 'Guests', 'Users'], 'Audience', `onSelectRateAudience(${idx})`)}</td>
+                            <td style="text-align:center;">
+                              <button type="button" class="icon-btn" title="Remove rule" onclick="state.settings.rate_limit_rules.splice(${idx},1); render()">
+                                <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M4 4L12 12M12 4L4 12" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg>
+                              </button>
+                            </td>
+                          </tr>
+                        `).join('')}
+                      </tbody>
+                    </table>
+                    <div style="padding:8px 12px; border-top:1px solid var(--border); text-align:center;">
+                      <button type="button" class="btn btn-sm" onclick="state.settings.rate_limit_rules.push({label:'/api/',max_requests:100,interval_sec:10,audience:'All'}); render()">+ Add rate limit rule</button>
+                    </div>
+                  </div>
+                  <div class="field" style="margin:0;">
+                    <label class="label">Excluded IPs and subnets</label>
+                    <input class="input" value="${esc(state.settings.rate_limit_excluded_ips)}" placeholder="Comma-separated IPs or CIDRs (superusers are always excluded)" onchange="state.settings.rate_limit_excluded_ips=this.value" />
+                  </div>
+                </div>
+              ` : ''}
+            </div>
+
+            <div class="acc-item">
+              <button type="button" class="acc-head" onclick="toggleAppAcc('ips')">
+                <span class="acc-left">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                  <span>Superuser IPs</span>
+                </span>
+                <span class="acc-right">
+                  <span class="status-pill ${state.settings.superuser_ips_enabled ? 'status-enabled' : 'status-disabled'}">${state.settings.superuser_ips_enabled ? 'Enabled' : 'Disabled'}</span>
+                  <span>&#9662;</span>
+                </span>
+              </button>
+              ${acc === 'ips' ? `
+                <div class="acc-body">
+                  <p style="margin:0 0 12px; font-size:12px; color:var(--text-muted); line-height:1.5;">
+                    Restrict superuser admin access to specific IP addresses or CIDR subnets. Even if a superuser token is compromised, requests from unlisted IPs will be rejected.
+                  </p>
+                  <div class="field" style="margin:0 0 8px;">
+                    <label class="label">Superuser IPs and subnets</label>
+                    <input class="input" id="setSuperuserIps" placeholder="Leave empty for no restriction" value="${esc(state.settings.superuser_ips)}" oninput="state.settings.superuser_ips=this.value; state.settings.superuser_ips_enabled=Boolean(this.value.trim());" />
+                  </div>
+                  <div style="display:flex; align-items:center; gap:6px; font-size:12px; color:var(--text-muted);">
+                    <span>Your current IP:</span>
+                    <button type="button" class="pill" style="cursor:pointer;" onclick="addCurrentSuperuserIp()">${esc(state.clientIpInfo.ip)} (you)</button>
+                  </div>
+                </div>
+              ` : ''}
+            </div>
+          </div>
+
+          <div style="display:flex; align-items:center; justify-content:space-between; padding-bottom:16px; border-bottom:1px solid var(--border); margin-bottom:16px;">
+            <div style="display:flex; align-items:center; gap:10px;">
+              <button type="button" class="toggle-btn ${state.settings.hide_controls ? 'on' : ''}" onclick="state.settings.hide_controls=!state.settings.hide_controls; render()"><span class="toggle-knob"></span></button>
+              <span style="font-size:14px; color:var(--text);">Hide/Lock collection and record controls</span>
+            </div>
+            <button class="btn btn-primary" onclick="saveSettings()">Save changes</button>
+          </div>
+
+          <div class="card" style="padding:18px; margin-bottom:18px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+              <h2 style="margin:0; font-size:16px;">Superuser Admins</h2>
+              <button class="btn btn-sm btn-primary" onclick="state.modal={type:'newAdmin'}; render()">+ Add Admin</button>
+            </div>
+            <table>
+              <thead><tr><th>Email</th><th>Created</th></tr></thead>
+              <tbody>
+                ${state.admins.map((a) => `
+                  <tr><td>${esc(a.email)}</td><td>${new Date(a.created).toLocaleDateString()}</td></tr>
+                `).join('') || '<tr><td colspan="2">No admins found.</td></tr>'}
+              </tbody>
+            </table>
+          </div>
+
+          <div class="card" style="padding:18px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+              <h2 style="margin:0; font-size:16px;">Realtime SSE Stream (/api/realtime)</h2>
+              <button class="btn btn-sm" onclick="state.realtimeEvents=[]; render()">Clear</button>
+            </div>
+            <table>
+              <thead><tr><th>Time</th><th>Action</th><th>Collection</th><th>Record</th></tr></thead>
+              <tbody>
+                ${state.realtimeEvents.map((e) => `
+                  <tr>
+                    <td>${esc(e.at)}</td>
+                    <td><span class="pill">${esc(e.action)}</span></td>
+                    <td>${esc(e.collection)}</td>
+                    <td><code>${esc(JSON.stringify(e.record))}</code></td>
+                  </tr>
+                `).join('') || '<tr><td colspan="4">Listening for realtime events...</td></tr>'}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function toggleAppAcc(key) {
+      state.expandedAppAcc = state.expandedAppAcc === key ? null : key;
       render();
-    });
+    }
 
-    render();
+    function appendProxyHeader(h) {
+      const cur = (state.settings.trusted_proxy_headers || '').split(',').map((s) => s.trim()).filter(Boolean);
+      if (!cur.includes(h)) cur.push(h);
+      state.settings.trusted_proxy_headers = cur.join(', ');
+      state.settings.ip_proxy_enabled = cur.length > 0;
+      render();
+    }
+
+    function addCurrentSuperuserIp() {
+      const ip = state.clientIpInfo.ip;
+      const cur = (state.settings.superuser_ips || '').split(',').map((s) => s.trim()).filter(Boolean);
+      if (!cur.includes(ip)) cur.push(ip);
+      state.settings.superuser_ips = cur.join(', ');
+      state.settings.superuser_ips_enabled = cur.length > 0;
+      render();
+    }
+
+    async function switchSettingsSection(sec) {
+      state.settingsSection = sec;
+      if (sec === 'backups') state.backups = await api('/backups').catch(() => []);
+      render();
+    }
+
+    function toggleS3() {
+      state.settings.s3_enabled = !state.settings.s3_enabled;
+      render();
+    }
+
+    async function createBackup() {
+      try {
+        await api('/backups', { method: 'POST' });
+        state.backups = await api('/backups').catch(() => []);
+        toast('Backup created.');
+        render();
+      } catch (e) { toast(e.message, 'error'); }
+    }
+
+    async function deleteBackup(name) {
+      try {
+        await api(`/backups/${encodeURIComponent(name)}`, { method: 'DELETE' });
+        state.backups = await api('/backups').catch(() => []);
+        toast('Backup deleted.');
+        render();
+      } catch (e) { toast(e.message, 'error'); }
+    }
+
+    async function submitImportCollections() {
+      try {
+        const parsed = JSON.parse(document.getElementById('importJsonBox').value);
+        const res = await api('/collections/import', {
+          method: 'POST',
+          body: JSON.stringify({ collections: parsed }),
+        });
+        await loadCollections();
+        toast(`Imported ${res.imported} collection(s).`);
+        render();
+      } catch (e) { toast(e.message, 'error'); }
+    }
+
+    async function runSqlConsole() {
+      try {
+        state.sqlError = '';
+        state.sqlQuery = document.getElementById('sqlConsoleInput').value;
+        state.sqlResult = await api('/sql', {
+          method: 'POST',
+          body: JSON.stringify({ sql: state.sqlQuery }),
+        });
+        await loadCollections().catch(() => {});
+        toast('Query executed.');
+        render();
+      } catch (e) {
+        state.sqlError = e.message;
+        state.sqlResult = null;
+        toast(e.message, 'error');
+        render();
+      }
+    }
+
+    async function switchTab(tab) {
+      state.activeTab = tab;
+      if (tab === 'logs') state.logs = await api('/logs').catch(() => []);
+      if (tab === 'settings') {
+        state.admins = await api('/admins').catch(() => []);
+        state.settings = await api('/settings').catch(() => state.settings);
+        state.clientIpInfo = await api('/client-ip').catch(() => state.clientIpInfo);
+      }
+      render();
+      if (tab === 'schema' && state.overviewSubTab === 'fields') {
+        requestAnimationFrame(fitSchemaToCanvas);
+      }
+    }
+
+    function openCollectionModal(name) {
+      if (!name) {
+        state.modal = {
+          type: 'collection', isEdit: false, name: '', collection_type: 'base',
+          fields: [{ name: 'title', type: 'text', required: true }], view_query: '',
+          list_rule: '', view_rule: '', create_rule: '', update_rule: ''
+        };
+      } else {
+        const c = state.collections.find((x) => x.name === name);
+        state.modal = {
+          type: 'collection', isEdit: true, name: c.name, collection_type: c.collection_type,
+          fields: JSON.parse(JSON.stringify(c.schema || [])), view_query: c.view_query || '',
+          list_rule: c.list_rule, view_rule: c.view_rule, create_rule: c.create_rule, update_rule: c.update_rule
+        };
+      }
+      render();
+    }
+
+    function parseRuleInput(id) {
+      const val = document.getElementById(id)?.value;
+      if (val === undefined || val === 'null') return null;
+      return val;
+    }
+
+    async function submitCollection() {
+      try {
+        const m = state.modal;
+        const name = document.getElementById('colName').value.trim();
+        const view_query = document.getElementById('colViewSql')?.value || null;
+        const schema = (m.fields || []).filter((f) => f.name.trim());
+        const rules = {
+          list_rule: parseRuleInput('ruleList'),
+          view_rule: parseRuleInput('ruleView'),
+          create_rule: parseRuleInput('ruleCreate'),
+          update_rule: parseRuleInput('ruleUpdate'),
+        };
+        if (m.isEdit) {
+          await api(`/collections/${m.name}`, {
+            method: 'PATCH',
+            body: JSON.stringify({ schema, view_query, ...rules }),
+          });
+          toast('Collection updated.');
+        } else {
+          await api('/collections', {
+            method: 'POST',
+            body: JSON.stringify({ name, collection_type: m.collection_type, schema, view_query, ...rules }),
+          });
+          state.selectedCollection = name.toLowerCase();
+          toast('Collection created.');
+        }
+        state.modal = null;
+        await loadCollections();
+        render();
+      } catch (e) { toast(e.message, 'error'); }
+    }
+
+    async function deleteCollection(name) {
+      try {
+        await api(`/collections/${name}`, { method: 'DELETE' });
+        state.modal = null;
+        state.selectedCollection = null;
+        state.recordsData = null;
+        await loadCollections();
+        toast('Collection deleted.');
+        render();
+      } catch (e) { toast(e.message, 'error'); }
+    }
+
+    function openRecordModal(id) {
+      const rec = id ? (state.recordsData?.items || []).find((r) => r.id === id) : null;
+      state.modal = { type: 'record', record: rec };
+      render();
+    }
+
+    async function submitRecord() {
+      const col = state.collections.find((c) => c.name === state.selectedCollection);
+      const rec = state.modal.record;
+      const payload = {};
+      if (col.collection_type === 'auth') {
+        payload.email = document.getElementById('rec_email').value.trim();
+        const pw = document.getElementById('rec_password').value;
+        if (pw) payload.password = pw;
+      }
+      for (const f of col.schema) {
+        const raw = document.getElementById(`rec_${f.name}`).value;
+        if (raw === '' && !f.required) continue;
+        if (f.type === 'number') payload[f.name] = Number(raw);
+        else if (f.type === 'bool') payload[f.name] = raw === 'true' || raw === '1';
+        else if (f.type === 'json') payload[f.name] = JSON.parse(raw);
+        else payload[f.name] = raw;
+      }
+      try {
+        if (rec) {
+          await api(`/collections/${col.name}/records/${rec.id}`, { method: 'PATCH', body: JSON.stringify(payload) });
+          toast('Record updated.');
+        } else {
+          await api(`/collections/${col.name}/records`, { method: 'POST', body: JSON.stringify(payload) });
+          toast('Record created.');
+        }
+        state.modal = null;
+        await loadRecords(col.name, state.recordPage);
+        render();
+      } catch (e) { toast(e.message, 'error'); }
+    }
+
+    async function deleteRecord(colName, id) {
+      try {
+        await api(`/collections/${colName}/records/${id}`, { method: 'DELETE' });
+        state.modal = null;
+        await loadRecords(colName, state.recordPage);
+        toast('Record deleted.');
+        render();
+      } catch (e) { toast(e.message, 'error'); }
+    }
+
+    function toggleSelect(id, checked) {
+      if (checked) state.selectedIds.add(id); else state.selectedIds.delete(id);
+      render();
+    }
+
+    function toggleSelectAll(checked) {
+      state.selectedIds = new Set();
+      if (checked) (state.recordsData?.items || []).forEach((r) => state.selectedIds.add(r.id));
+      render();
+    }
+
+    async function deleteSelected(colName) {
+      try {
+        for (const id of state.selectedIds) {
+          await api(`/collections/${colName}/records/${id}`, { method: 'DELETE' });
+        }
+        await loadRecords(colName, state.recordPage);
+        toast('Selected records deleted.');
+        render();
+      } catch (e) { toast(e.message, 'error'); }
+    }
+
+    async function saveSettings() {
+      try {
+        const next = {
+          ...state.settings,
+          app_name: document.getElementById('setAppName')?.value ?? state.settings.app_name,
+          app_url: document.getElementById('setAppUrl')?.value ?? state.settings.app_url,
+          token_duration_hours: Number(document.getElementById('setTokenHours')?.value ?? state.settings.token_duration_hours),
+          sender_name: document.getElementById('setSenderName')?.value ?? state.settings.sender_name,
+          sender_address: document.getElementById('setSenderAddr')?.value ?? state.settings.sender_address,
+          smtp_host: document.getElementById('setSmtpHost')?.value ?? state.settings.smtp_host,
+          smtp_port: Number(document.getElementById('setSmtpPort')?.value ?? state.settings.smtp_port),
+          smtp_username: document.getElementById('setSmtpUser')?.value ?? state.settings.smtp_username,
+          smtp_password: document.getElementById('setSmtpPass')?.value ?? state.settings.smtp_password,
+          s3_endpoint: document.getElementById('setSmtpHost') ? state.settings.s3_endpoint : (document.getElementById('setS3Endpoint')?.value ?? state.settings.s3_endpoint),
+          s3_bucket: document.getElementById('setS3Bucket')?.value ?? state.settings.s3_bucket,
+          s3_region: document.getElementById('setS3Region')?.value ?? state.settings.s3_region,
+        };
+        state.settings = await api('/settings', {
+          method: 'PATCH',
+          body: JSON.stringify(next),
+        });
+        toast('Settings saved.');
+      } catch (e) { toast(e.message, 'error'); }
+    }
+
+    async function submitNewAdmin() {
+      try {
+        await api('/admins', {
+          method: 'POST',
+          body: JSON.stringify({
+            email: document.getElementById('newAdminEmail').value,
+            password: document.getElementById('newAdminPass').value,
+          }),
+        });
+        state.modal = null;
+        state.admins = await api('/admins').catch(() => []);
+        toast('Admin saved.');
+        render();
+      } catch (e) { toast(e.message, 'error'); }
+    }
+
+    function signOut() {
+      localStorage.removeItem('pgpocket_token');
+      localStorage.removeItem('pgpocket_admin');
+      state.token = '';
+      state.admin = null;
+      render();
+    }
+
+    init();
   </script>
 </body>
 </html>
