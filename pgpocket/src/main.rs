@@ -4,12 +4,15 @@ mod models;
 mod pg_embedded;
 mod routes;
 mod rules;
+mod storage;
 
 use std::path::PathBuf;
 use std::sync::Arc;
 
 use clap::{Parser, Subcommand};
+use sqlx::postgres::PgListener;
 use tokio::sync::broadcast;
+use uuid::Uuid;
 
 use crate::pg_embedded::{start_embedded_postgres, ManagedPostgres};
 use crate::routes::{build_router, AppState};
@@ -45,13 +48,9 @@ enum Commands {
         #[arg(long, env = "PGPOCKET_PG_PORT", default_value_t = 5433)]
         pg_port: u16,
 
-        /// JWT signing secret
-        #[arg(
-            long,
-            env = "PGPOCKET_JWT_SECRET",
-            default_value = "pgpocket-change-this-secret-in-production"
-        )]
-        jwt_secret: String,
+        /// JWT signing secret (auto-generated in data_dir/.jwt_secret if omitted)
+        #[arg(long, env = "PGPOCKET_JWT_SECRET")]
+        jwt_secret: Option<String>,
 
         /// Initial admin email (seeded when no admins exist)
         #[arg(long, env = "PGPOCKET_ADMIN_EMAIL")]
@@ -60,6 +59,14 @@ enum Commands {
         /// Initial admin password (seeded when no admins exist)
         #[arg(long, env = "PGPOCKET_ADMIN_PASSWORD")]
         admin_password: Option<String>,
+
+        /// Broadcast buffer capacity for realtime SSE subscribers
+        #[arg(long, env = "PGPOCKET_REALTIME_BUFFER", default_value_t = 1024)]
+        realtime_buffer: usize,
+
+        /// Serve src/admin_ui.html directly from disk on each request (local development only)
+        #[arg(long, env = "PGPOCKET_DEV_UI", default_value_t = false)]
+        dev_ui: bool,
     },
 
     /// Create or update an admin superuser account
@@ -176,8 +183,10 @@ async fn main() {
             jwt_secret,
             admin_email,
             admin_password,
+            realtime_buffer,
+            dev_ui,
         }) => {
-            run_server(http, database_url, data_dir, pg_port, jwt_secret, admin_email, admin_password).await;
+            run_server(http, database_url, data_dir, pg_port, jwt_secret, admin_email, admin_password, realtime_buffer, dev_ui).await;
         }
 
         None => {
@@ -191,13 +200,47 @@ async fn main() {
                 .ok()
                 .and_then(|s| s.parse::<u16>().ok())
                 .unwrap_or(5433);
-            let jwt_secret = std::env::var("PGPOCKET_JWT_SECRET")
-                .unwrap_or_else(|_| "pgpocket-change-this-secret-in-production".to_string());
+            let jwt_secret = std::env::var("PGPOCKET_JWT_SECRET").ok();
             let admin_email = std::env::var("PGPOCKET_ADMIN_EMAIL").ok();
             let admin_password = std::env::var("PGPOCKET_ADMIN_PASSWORD").ok();
-            run_server(http, database_url, data_dir, pg_port, jwt_secret, admin_email, admin_password).await;
+            let realtime_buffer = std::env::var("PGPOCKET_REALTIME_BUFFER")
+                .ok()
+                .and_then(|s| s.parse::<usize>().ok())
+                .unwrap_or(1024);
+            let dev_ui = matches!(
+                std::env::var("PGPOCKET_DEV_UI").as_deref(),
+                Ok("1") | Ok("true") | Ok("TRUE") | Ok("yes")
+            );
+            run_server(http, database_url, data_dir, pg_port, jwt_secret, admin_email, admin_password, realtime_buffer, dev_ui).await;
         }
     }
+}
+
+fn resolve_jwt_secret(provided: Option<String>, data_dir: &PathBuf) -> String {
+    if let Some(s) = provided {
+        let trimmed = s.trim();
+        if !trimmed.is_empty() && trimmed != "pgpocket-change-this-secret-in-production" {
+            return trimmed.to_string();
+        }
+        if trimmed == "pgpocket-change-this-secret-in-production" {
+            eprintln!("WARNING: Using placeholder PGPOCKET_JWT_SECRET; set a strong random secret in production.");
+            return trimmed.to_string();
+        }
+    }
+
+    let _ = std::fs::create_dir_all(data_dir);
+    let secret_path = data_dir.join(".jwt_secret");
+    if let Ok(existing) = std::fs::read_to_string(&secret_path) {
+        let trimmed = existing.trim();
+        if !trimmed.is_empty() {
+            return trimmed.to_string();
+        }
+    }
+
+    let generated = format!("{}{}", Uuid::new_v4().simple(), Uuid::new_v4().simple());
+    let _ = std::fs::write(&secret_path, &generated);
+    println!("  Auth     : generated JWT signing secret in {}", secret_path.display());
+    generated
 }
 
 async fn run_server(
@@ -205,10 +248,13 @@ async fn run_server(
     database_url: Option<String>,
     data_dir: PathBuf,
     pg_port: u16,
-    jwt_secret: String,
+    jwt_secret: Option<String>,
     admin_email: Option<String>,
     admin_password: Option<String>,
+    realtime_buffer: usize,
+    dev_ui: bool,
 ) {
+    let jwt_secret = resolve_jwt_secret(jwt_secret, &data_dir);
     let (db_url, managed_pg) = resolve_database(database_url, &data_dir, pg_port);
 
     let pool = db::connect_pool(&db_url).await.unwrap_or_else(|e| {
@@ -238,12 +284,41 @@ async fn run_server(
         }
     }
 
-    let (realtime_tx, _) = broadcast::channel(256);
+    let buffer_cap = realtime_buffer.max(64);
+    let (realtime_tx, _) = broadcast::channel(buffer_cap);
+    let instance_id = Uuid::new_v4();
+
+    // Bridge PostgreSQL LISTEN/NOTIFY so multiple PgPocket instances share realtime events
+    {
+        let pool_clone = pool.clone();
+        let tx_clone = realtime_tx.clone();
+        tokio::spawn(async move {
+            if let Ok(mut listener) = PgListener::connect_with(&pool_clone).await {
+                if listener.listen("pgpocket_events").await.is_ok() {
+                    while let Ok(notif) = listener.recv().await {
+                        if let Ok(v) = serde_json::from_str::<serde_json::Value>(notif.payload()) {
+                            let origin = v.get("instance_id").and_then(|s| s.as_str());
+                            if origin != Some(&instance_id.to_string()) {
+                                if let Some(evt_val) = v.get("event") {
+                                    if let Ok(evt) = serde_json::from_value(evt_val.clone()) {
+                                        let _ = tx_clone.send(evt);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    }
+
     let state = Arc::new(AppState {
         pool: pool.clone(),
         jwt_secret,
         data_dir: data_dir.clone(),
         realtime_tx,
+        instance_id,
+        dev_ui,
     });
 
     let app = build_router(state);
@@ -257,6 +332,9 @@ async fn run_server(
     println!("PgPocket server started");
     println!("  REST API : http://{http}/api/");
     println!("  Admin UI : http://{http}/_/");
+    if dev_ui {
+        println!("  Dev UI   : serving src/admin_ui.html directly from disk");
+    }
     if managed_pg.is_some() {
         println!("  Postgres : embedded on 127.0.0.1:{pg_port} ({})", data_dir.display());
     }

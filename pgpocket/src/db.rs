@@ -99,6 +99,8 @@ pub async fn run_migrations(pool: &PgPool) -> Result<(), sqlx::Error> {
         "ALTER TABLE _pgpocket_settings ADD COLUMN IF NOT EXISTS s3_endpoint text NOT NULL DEFAULT ''",
         "ALTER TABLE _pgpocket_settings ADD COLUMN IF NOT EXISTS s3_bucket text NOT NULL DEFAULT ''",
         "ALTER TABLE _pgpocket_settings ADD COLUMN IF NOT EXISTS s3_region text NOT NULL DEFAULT ''",
+        "ALTER TABLE _pgpocket_settings ADD COLUMN IF NOT EXISTS s3_access_key text NOT NULL DEFAULT ''",
+        "ALTER TABLE _pgpocket_settings ADD COLUMN IF NOT EXISTS s3_secret_key text NOT NULL DEFAULT ''",
         "ALTER TABLE _pgpocket_settings ADD COLUMN IF NOT EXISTS accent_color text NOT NULL DEFAULT '#606E8C'",
         "ALTER TABLE _pgpocket_settings ADD COLUMN IF NOT EXISTS batch_enabled boolean NOT NULL DEFAULT true",
         "ALTER TABLE _pgpocket_settings ADD COLUMN IF NOT EXISTS batch_max_requests integer NOT NULL DEFAULT 50",
@@ -1092,7 +1094,7 @@ fn bind_dynamic_value<'q>(
 
 pub async fn get_settings(pool: &PgPool) -> Result<AppSettings, sqlx::Error> {
     let row = sqlx::query(
-        "SELECT app_name, app_url, token_duration_hours, accent_color, batch_enabled, batch_max_requests, batch_timeout_sec, batch_max_body_size, ip_proxy_enabled, trusted_proxy_headers, ip_priority, rate_limit_enabled, rate_limit_max_requests, rate_limit_interval_sec, rate_limit_rules, rate_limit_excluded_ips, superuser_ips_enabled, superuser_ips, hide_controls, smtp_host, smtp_port, smtp_username, smtp_password, sender_name, sender_address, s3_enabled, s3_endpoint, s3_bucket, s3_region FROM _pgpocket_settings WHERE id = 1",
+        "SELECT app_name, app_url, token_duration_hours, accent_color, batch_enabled, batch_max_requests, batch_timeout_sec, batch_max_body_size, ip_proxy_enabled, trusted_proxy_headers, ip_priority, rate_limit_enabled, rate_limit_max_requests, rate_limit_interval_sec, rate_limit_rules, rate_limit_excluded_ips, superuser_ips_enabled, superuser_ips, hide_controls, smtp_host, smtp_port, smtp_username, smtp_password, sender_name, sender_address, s3_enabled, s3_endpoint, s3_bucket, s3_region, s3_access_key, s3_secret_key FROM _pgpocket_settings WHERE id = 1",
     )
     .fetch_one(pool)
     .await?;
@@ -1132,6 +1134,8 @@ pub async fn get_settings(pool: &PgPool) -> Result<AppSettings, sqlx::Error> {
         s3_endpoint: row.get("s3_endpoint"),
         s3_bucket: row.get("s3_bucket"),
         s3_region: row.get("s3_region"),
+        s3_access_key: row.get("s3_access_key"),
+        s3_secret_key: row.get("s3_secret_key"),
     })
 }
 
@@ -1153,9 +1157,10 @@ pub async fn update_settings(
             superuser_ips_enabled = $22, superuser_ips = $23, hide_controls = $24,
             batch_timeout_sec = $25, batch_max_body_size = $26, ip_priority = $27,
             rate_limit_rules = $28, rate_limit_excluded_ips = $29,
+            s3_access_key = $30, s3_secret_key = $31,
             updated = now()
         WHERE id = 1
-        RETURNING app_name, app_url, token_duration_hours, accent_color, batch_enabled, batch_max_requests, batch_timeout_sec, batch_max_body_size, ip_proxy_enabled, trusted_proxy_headers, ip_priority, rate_limit_enabled, rate_limit_max_requests, rate_limit_interval_sec, rate_limit_rules, rate_limit_excluded_ips, superuser_ips_enabled, superuser_ips, hide_controls, smtp_host, smtp_port, smtp_username, smtp_password, sender_name, sender_address, s3_enabled, s3_endpoint, s3_bucket, s3_region
+        RETURNING app_name, app_url, token_duration_hours, accent_color, batch_enabled, batch_max_requests, batch_timeout_sec, batch_max_body_size, ip_proxy_enabled, trusted_proxy_headers, ip_priority, rate_limit_enabled, rate_limit_max_requests, rate_limit_interval_sec, rate_limit_rules, rate_limit_excluded_ips, superuser_ips_enabled, superuser_ips, hide_controls, smtp_host, smtp_port, smtp_username, smtp_password, sender_name, sender_address, s3_enabled, s3_endpoint, s3_bucket, s3_region, s3_access_key, s3_secret_key
         "#,
     )
     .bind(&settings.app_name)
@@ -1187,6 +1192,8 @@ pub async fn update_settings(
     .bind(&settings.ip_priority)
     .bind(&rules_json)
     .bind(&settings.rate_limit_excluded_ips)
+    .bind(&settings.s3_access_key)
+    .bind(&settings.s3_secret_key)
     .fetch_one(pool)
     .await?;
 
@@ -1225,6 +1232,8 @@ pub async fn update_settings(
         s3_endpoint: row.get("s3_endpoint"),
         s3_bucket: row.get("s3_bucket"),
         s3_region: row.get("s3_region"),
+        s3_access_key: row.get("s3_access_key"),
+        s3_secret_key: row.get("s3_secret_key"),
     })
 }
 

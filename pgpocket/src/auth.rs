@@ -11,7 +11,15 @@ use uuid::Uuid;
 pub struct AdminClaims {
     pub sub: Uuid,
     pub email: String,
+    #[serde(default = "default_role")]
+    pub role: String,
+    #[serde(default)]
+    pub collection: Option<String>,
     pub exp: usize,
+}
+
+fn default_role() -> String {
+    "admin".to_string()
 }
 
 pub fn hash_password(password: &str) -> Result<String, String> {
@@ -32,11 +40,21 @@ pub fn verify_password(password: &str, hash: &str) -> bool {
         .is_ok()
 }
 
-pub fn create_jwt(admin_id: Uuid, email: &str, secret: &str) -> Result<String, String> {
-    let exp = (Utc::now() + Duration::hours(24)).timestamp() as usize;
+pub fn create_jwt_with_options(
+    id: Uuid,
+    email: &str,
+    role: &str,
+    collection: Option<&str>,
+    duration_hours: i64,
+    secret: &str,
+) -> Result<String, String> {
+    let hours = duration_hours.max(1);
+    let exp = (Utc::now() + Duration::hours(hours)).timestamp() as usize;
     let claims = AdminClaims {
-        sub: admin_id,
+        sub: id,
         email: email.to_string(),
+        role: role.to_string(),
+        collection: collection.map(ToString::to_string),
         exp,
     };
     encode(
@@ -45,6 +63,11 @@ pub fn create_jwt(admin_id: Uuid, email: &str, secret: &str) -> Result<String, S
         &EncodingKey::from_secret(secret.as_bytes()),
     )
     .map_err(|e| format!("JWT encode failed: {e}"))
+}
+
+#[allow(dead_code)]
+pub fn create_jwt(admin_id: Uuid, email: &str, secret: &str) -> Result<String, String> {
+    create_jwt_with_options(admin_id, email, "admin", None, 24, secret)
 }
 
 pub fn verify_jwt(token: &str, secret: &str) -> Result<AdminClaims, String> {

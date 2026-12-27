@@ -141,7 +141,7 @@ pub struct PaginatedRecords {
     pub items: Vec<Value>,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct RealtimeEvent {
     pub action: String,
     pub collection: String,
@@ -223,6 +223,10 @@ pub struct AppSettings {
     pub s3_bucket: String,
     #[serde(default)]
     pub s3_region: String,
+    #[serde(default)]
+    pub s3_access_key: String,
+    #[serde(default)]
+    pub s3_secret_key: String,
 }
 
 fn default_accent_color() -> String {

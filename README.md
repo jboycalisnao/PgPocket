@@ -5,16 +5,8 @@
 <h1 align="center">PgPocket</h1>
 
 <p align="center">
-  A PocketBase-inspired single-executable backend powered by <strong>PostgreSQL</strong>, written in Rust — built to replace legacy PHP + MySQL local server stacks for LAN and self-hosted deployments.
+  A PocketBase-inspired single-executable backend powered by <strong>PostgreSQL</strong>, written in Rust.
 </p>
-
----
-
-## Why PgPocket?
-
-For years, local network and intranet deployments (such as LAN examination servers, school systems, clinic/office tools, and offline-first apps) have been dominated by **PHP + MySQL** bundles (XAMPP/WAMP). **PgPocket** replaces that entire stack with a **single self-contained executable** powered by **PostgreSQL**—bringing zero-install Postgres, a REST API, Argon2 + JWT auth, realtime SSE (`/api/realtime`), and an embedded Admin UI into one binary.
-
-Read more in [VISION.md](./VISION.md).
 
 ---
 
