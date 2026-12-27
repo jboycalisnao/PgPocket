@@ -1,5 +1,5 @@
 param(
-    [string]$PgVersion = "16.6-1"
+    [string]$PgVersion = "19.0-2"
 )
 
 $ErrorActionPreference = "Stop"
@@ -32,8 +32,8 @@ $LibDst = Join-Path $MinimalDir "lib"
 $ShareDst = Join-Path $MinimalDir "share"
 New-Item -ItemType Directory -Force -Path $BinDst, $LibDst, $ShareDst | Out-Null
 
-# Keep only essential server binaries and DLLs
-$KeepExes = @("postgres.exe", "initdb.exe", "pg_ctl.exe", "createdb.exe", "pg_isready.exe")
+# Keep only essential server and upgrade binaries and DLLs
+$KeepExes = @("postgres.exe", "initdb.exe", "pg_ctl.exe", "createdb.exe", "pg_isready.exe", "pg_dump.exe", "pg_dumpall.exe", "psql.exe", "pg_upgrade.exe")
 Get-ChildItem (Join-Path $PgSrc "bin") | Where-Object {
     $_.Extension -eq ".dll" -or ($KeepExes -contains $_.Name)
 } | Copy-Item -Destination $BinDst -Force
@@ -45,6 +45,9 @@ Get-ChildItem (Join-Path $PgSrc "lib") -Filter "*.dll" | Copy-Item -Destination 
 Get-ChildItem (Join-Path $PgSrc "share") | Where-Object {
     $_.Name -notin @("locale", "man", "doc", "gtk-doc")
 } | Copy-Item -Destination $ShareDst -Recurse -Force
+
+# Stamp bundled PostgreSQL version (UTF-8 without BOM) for seamless runtime refresh & major-version upgrades
+[System.IO.File]::WriteAllText((Join-Path $MinimalDir "PG_RUNTIME_VERSION"), $PgVersion, (New-Object System.Text.UTF8Encoding $false))
 
 if (Test-Path $BundledZip) { Remove-Item -Force $BundledZip }
 Compress-Archive -Path "$MinimalDir\*" -DestinationPath $BundledZip -CompressionLevel Optimal

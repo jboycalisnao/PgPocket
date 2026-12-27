@@ -20,17 +20,18 @@ use serde::Deserialize;
 use serde_json::{json, Map, Value};
 use sqlx::PgPool;
 use tokio::sync::broadcast;
-use tokio_stream::{wrappers::BroadcastStream, StreamExt};
+use tokio_stream::{wrappers::errors::BroadcastStreamRecvError, wrappers::BroadcastStream, StreamExt};
 use tower_http::cors::CorsLayer;
 use uuid::Uuid;
 
-use crate::auth::{create_jwt, verify_jwt, verify_password, AdminClaims};
+use crate::auth::{create_jwt_with_options, verify_jwt, verify_password};
 use crate::db;
 use crate::models::{
     AppSettings, AuthAdminRequest, AuthAdminResponse, AuthRecordResponse, BackupFileInfo,
     CreateCollectionRequest, RealtimeEvent, UpdateCollectionRequest,
 };
 use crate::rules::{evaluate_expression, AuthContext};
+use crate::storage;
 
 #[derive(Clone)]
 pub struct AppState {
@@ -38,6 +39,33 @@ pub struct AppState {
     pub jwt_secret: String,
     pub data_dir: PathBuf,
     pub realtime_tx: broadcast::Sender<RealtimeEvent>,
+    pub instance_id: Uuid,
+    pub dev_ui: bool,
+}
+
+fn emit_realtime(state: &AppState, action: &str, collection: &str, record: Value) {
+    let evt = RealtimeEvent {
+        action: action.to_string(),
+        collection: collection.to_string(),
+        record,
+    };
+    let _ = state.realtime_tx.send(evt.clone());
+
+    let pool = state.pool.clone();
+    let instance_id = state.instance_id.to_string();
+    tokio::spawn(async move {
+        if let Ok(payload) = serde_json::to_string(&json!({
+            "instance_id": instance_id,
+            "event": evt,
+        })) {
+            if payload.len() <= 7500 {
+                let _ = sqlx::query("SELECT pg_notify('pgpocket_events', $1)")
+                    .bind(payload)
+                    .execute(&pool)
+                    .await;
+            }
+        }
+    });
 }
 
 const ADMIN_UI_HTML: &str = include_str!("admin_ui.html");
@@ -48,6 +76,7 @@ pub fn build_router(state: Arc<AppState>) -> Router {
     let api_routes = Router::new()
         .route("/health", get(health_handler))
         .route("/admins/auth-with-password", post(auth_admin_handler))
+        .route("/admins/auth-refresh", post(refresh_admin_handler))
         .route("/admins", get(list_admins_handler).post(create_admin_handler))
         .route(
             "/collections",
@@ -69,6 +98,10 @@ pub fn build_router(state: Arc<AppState>) -> Router {
             post(auth_collection_handler),
         )
         .route(
+            "/collections/{name}/auth-refresh",
+            post(refresh_collection_handler),
+        )
+        .route(
             "/collections/{name}/records",
             get(list_records_handler).post(create_record_handler),
         )
@@ -85,7 +118,9 @@ pub fn build_router(state: Arc<AppState>) -> Router {
         .route("/realtime", get(realtime_sse_handler))
         .route(
             "/files/{collection}/{record_id}/{filename}",
-            get(serve_file_handler).post(upload_file_handler),
+            get(serve_file_handler)
+                .post(upload_file_handler)
+                .delete(delete_file_handler),
         )
         .layer(middleware::from_fn_with_state(
             state.clone(),
@@ -142,8 +177,15 @@ async fn log_requests_middleware(
     res
 }
 
-async fn admin_ui_handler() -> Html<&'static str> {
-    Html(ADMIN_UI_HTML)
+async fn admin_ui_handler(State(state): State<Arc<AppState>>) -> Response {
+    if state.dev_ui {
+        for candidate in ["src/admin_ui.html", "pgpocket/src/admin_ui.html"] {
+            if let Ok(content) = std::fs::read_to_string(candidate) {
+                return ([(header::CACHE_CONTROL, "no-store")], Html(content)).into_response();
+            }
+        }
+    }
+    Html(ADMIN_UI_HTML).into_response()
 }
 
 async fn noto_font_handler() -> impl IntoResponse {
@@ -176,26 +218,6 @@ async fn health_handler(State(state): State<Arc<AppState>>) -> impl IntoResponse
     }))
 }
 
-fn extract_claims(headers: &HeaderMap, state: &AppState) -> Result<AdminClaims, (StatusCode, Json<Value>)> {
-    let auth_header = headers
-        .get(header::AUTHORIZATION)
-        .and_then(|v| v.to_str().ok())
-        .unwrap_or("");
-    let token = auth_header.strip_prefix("Bearer ").unwrap_or(auth_header);
-    if token.is_empty() {
-        return Err((
-            StatusCode::UNAUTHORIZED,
-            Json(json!({ "error": "Missing Authorization token" })),
-        ));
-    }
-    verify_jwt(token, &state.jwt_secret).map_err(|e| {
-        (
-            StatusCode::UNAUTHORIZED,
-            Json(json!({ "error": e })),
-        )
-    })
-}
-
 enum CallerAuth {
     Admin,
     User(AuthContext),
@@ -214,17 +236,21 @@ async fn resolve_caller_auth(headers: &HeaderMap, state: &AppState) -> CallerAut
     let Ok(claims) = verify_jwt(token, &state.jwt_secret) else {
         return CallerAuth::Anonymous;
     };
-    let is_admin = db::find_admin_for_auth(&state.pool, &claims.email)
-        .await
-        .ok()
-        .flatten()
-        .is_some();
-    if is_admin {
-        return CallerAuth::Admin;
+    if claims.role == "admin" {
+        let is_admin = db::find_admin_for_auth(&state.pool, &claims.email)
+            .await
+            .ok()
+            .flatten()
+            .is_some();
+        if is_admin {
+            return CallerAuth::Admin;
+        }
+        return CallerAuth::Anonymous;
     }
+    let col_name = claims.collection.as_deref().unwrap_or("users");
     let mut record = None;
-    if let Ok(Some(users_col)) = db::get_collection_by_name(&state.pool, "users").await {
-        if let Ok(Some(rec)) = db::get_record(&state.pool, &users_col, claims.sub, None).await {
+    if let Ok(Some(auth_col)) = db::get_collection_by_name(&state.pool, col_name).await {
+        if let Ok(Some(rec)) = db::get_record(&state.pool, &auth_col, claims.sub, None).await {
             record = Some(rec);
         }
     }
@@ -286,6 +312,13 @@ async fn check_rule(
     check_record_rule(rule, headers, state, None, None).await.map(|_| ())
 }
 
+async fn token_ttl_hours(pool: &PgPool) -> i64 {
+    db::get_settings(pool)
+        .await
+        .map(|s| s.token_duration_hours)
+        .unwrap_or(24)
+}
+
 async fn auth_admin_handler(
     State(state): State<Arc<AppState>>,
     Json(body): Json<AuthAdminRequest>,
@@ -299,7 +332,8 @@ async fn auth_admin_handler(
                 )
                     .into_response();
             }
-            match create_jwt(admin.id, &admin.email, &state.jwt_secret) {
+            let ttl = token_ttl_hours(&state.pool).await;
+            match create_jwt_with_options(admin.id, &admin.email, "admin", None, ttl, &state.jwt_secret) {
                 Ok(token) => Json(AuthAdminResponse { token, admin }).into_response(),
                 Err(e) => (
                     StatusCode::INTERNAL_SERVER_ERROR,
@@ -316,6 +350,49 @@ async fn auth_admin_handler(
         Err(e) => (
             StatusCode::INTERNAL_SERVER_ERROR,
             Json(json!({ "error": e.to_string() })),
+        )
+            .into_response(),
+    }
+}
+
+async fn refresh_admin_handler(
+    State(state): State<Arc<AppState>>,
+    headers: HeaderMap,
+) -> impl IntoResponse {
+    let auth_header = headers
+        .get(header::AUTHORIZATION)
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("");
+    let raw_token = auth_header.strip_prefix("Bearer ").unwrap_or(auth_header).trim();
+    let Ok(claims) = verify_jwt(raw_token, &state.jwt_secret) else {
+        return (
+            StatusCode::UNAUTHORIZED,
+            Json(json!({ "error": "Invalid or expired token" })),
+        )
+            .into_response();
+    };
+    if claims.role != "admin" {
+        return (
+            StatusCode::FORBIDDEN,
+            Json(json!({ "error": "Admin token required" })),
+        )
+            .into_response();
+    }
+    match db::find_admin_for_auth(&state.pool, &claims.email).await {
+        Ok(Some((admin, _))) => {
+            let ttl = token_ttl_hours(&state.pool).await;
+            match create_jwt_with_options(admin.id, &admin.email, "admin", None, ttl, &state.jwt_secret) {
+                Ok(token) => Json(AuthAdminResponse { token, admin }).into_response(),
+                Err(e) => (
+                    StatusCode::INTERNAL_SERVER_ERROR,
+                    Json(json!({ "error": e })),
+                )
+                    .into_response(),
+            }
+        }
+        _ => (
+            StatusCode::UNAUTHORIZED,
+            Json(json!({ "error": "Admin account no longer exists" })),
         )
             .into_response(),
     }
@@ -454,20 +531,72 @@ async fn auth_collection_handler(
 
     let identity = body.identity.or(body.email).unwrap_or_default();
     match db::authenticate_auth_record(&state.pool, &col, &identity, &body.password).await {
-        Ok(Some((id, email, record))) => match create_jwt(id, &email, &state.jwt_secret) {
-            Ok(token) => Json(AuthRecordResponse { token, record }).into_response(),
-            Err(e) => (
-                StatusCode::INTERNAL_SERVER_ERROR,
-                Json(json!({ "error": e })),
-            )
-                .into_response(),
-        },
+        Ok(Some((id, email, record))) => {
+            let ttl = token_ttl_hours(&state.pool).await;
+            match create_jwt_with_options(id, &email, "record", Some(&col.name), ttl, &state.jwt_secret) {
+                Ok(token) => Json(AuthRecordResponse { token, record }).into_response(),
+                Err(e) => (
+                    StatusCode::INTERNAL_SERVER_ERROR,
+                    Json(json!({ "error": e })),
+                )
+                    .into_response(),
+            }
+        }
         Ok(None) => (
             StatusCode::UNAUTHORIZED,
             Json(json!({ "error": "Invalid identity or password" })),
         )
             .into_response(),
         Err(e) => (StatusCode::BAD_REQUEST, Json(json!({ "error": e }))).into_response(),
+    }
+}
+
+async fn refresh_collection_handler(
+    State(state): State<Arc<AppState>>,
+    headers: HeaderMap,
+    Path(name): Path<String>,
+) -> impl IntoResponse {
+    let auth_header = headers
+        .get(header::AUTHORIZATION)
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("");
+    let raw_token = auth_header.strip_prefix("Bearer ").unwrap_or(auth_header).trim();
+    let Ok(claims) = verify_jwt(raw_token, &state.jwt_secret) else {
+        return (
+            StatusCode::UNAUTHORIZED,
+            Json(json!({ "error": "Invalid or expired token" })),
+        )
+            .into_response();
+    };
+    let Ok(Some(col)) = db::get_collection_by_name(&state.pool, &name).await else {
+        return (
+            StatusCode::NOT_FOUND,
+            Json(json!({ "error": "Collection not found" })),
+        )
+            .into_response();
+    };
+    match db::get_record(&state.pool, &col, claims.sub, None).await {
+        Ok(Some(record)) => {
+            let email = record
+                .get("email")
+                .and_then(|v| v.as_str())
+                .unwrap_or(&claims.email)
+                .to_string();
+            let ttl = token_ttl_hours(&state.pool).await;
+            match create_jwt_with_options(claims.sub, &email, "record", Some(&col.name), ttl, &state.jwt_secret) {
+                Ok(token) => Json(AuthRecordResponse { token, record }).into_response(),
+                Err(e) => (
+                    StatusCode::INTERNAL_SERVER_ERROR,
+                    Json(json!({ "error": e })),
+                )
+                    .into_response(),
+            }
+        }
+        _ => (
+            StatusCode::UNAUTHORIZED,
+            Json(json!({ "error": "Auth record not found" })),
+        )
+            .into_response(),
     }
 }
 
@@ -652,11 +781,7 @@ async fn create_record_handler(
 
     match db::insert_record(&state.pool, &col, payload).await {
         Ok(record) => {
-            let _ = state.realtime_tx.send(RealtimeEvent {
-                action: "create".to_string(),
-                collection: col.name,
-                record: record.clone(),
-            });
+            emit_realtime(&state, "create", &col.name, record.clone());
             (StatusCode::CREATED, Json(record)).into_response()
         }
         Err(e) => (StatusCode::BAD_REQUEST, Json(json!({ "error": e }))).into_response(),
@@ -708,11 +833,7 @@ async fn update_record_handler(
 
     match db::update_record(&state.pool, &col, id, payload).await {
         Ok(Some(record)) => {
-            let _ = state.realtime_tx.send(RealtimeEvent {
-                action: "update".to_string(),
-                collection: col.name,
-                record: record.clone(),
-            });
+            emit_realtime(&state, "update", &col.name, record.clone());
             Json(record).into_response()
         }
         Ok(None) => (
@@ -768,11 +889,7 @@ async fn delete_record_handler(
 
     match db::delete_record(&state.pool, &col, id).await {
         Ok(true) => {
-            let _ = state.realtime_tx.send(RealtimeEvent {
-                action: "delete".to_string(),
-                collection: col.name,
-                record: json!({ "id": id }),
-            });
+            emit_realtime(&state, "delete", &col.name, json!({ "id": id }));
             Json(json!({ "deleted": true })).into_response()
         }
         Ok(false) => (
@@ -930,17 +1047,132 @@ async fn batch_api_handler(
     Json(results).into_response()
 }
 
+#[derive(Debug, Deserialize)]
+struct FileTokenQuery {
+    token: Option<String>,
+}
+
+struct FileContext {
+    col: crate::models::Collection,
+    safe_col: String,
+    safe_record_id: String,
+    safe_filename: String,
+    record: Option<Value>,
+}
+
+async fn resolve_file_context(
+    state: &AppState,
+    collection: &str,
+    record_id: &str,
+    filename: &str,
+) -> Result<FileContext, (StatusCode, Json<Value>)> {
+    let safe_col = storage::sanitize_segment(collection).ok_or_else(|| {
+        (
+            StatusCode::BAD_REQUEST,
+            Json(json!({ "error": "Invalid collection segment" })),
+        )
+    })?;
+    let safe_record_id = storage::sanitize_segment(record_id).ok_or_else(|| {
+        (
+            StatusCode::BAD_REQUEST,
+            Json(json!({ "error": "Invalid record id segment" })),
+        )
+    })?;
+    let safe_filename = storage::sanitize_filename(filename).ok_or_else(|| {
+        (
+            StatusCode::BAD_REQUEST,
+            Json(json!({ "error": "Invalid filename" })),
+        )
+    })?;
+
+    let col = db::get_collection_by_name(&state.pool, &safe_col)
+        .await
+        .map_err(|e| {
+            (
+                StatusCode::INTERNAL_SERVER_ERROR,
+                Json(json!({ "error": e.to_string() })),
+            )
+        })?
+        .ok_or_else(|| {
+            (
+                StatusCode::NOT_FOUND,
+                Json(json!({ "error": "Collection not found" })),
+            )
+        })?;
+
+    let record = if let Ok(uid) = Uuid::parse_str(&safe_record_id) {
+        db::get_record(&state.pool, &col, uid, None)
+            .await
+            .ok()
+            .flatten()
+    } else {
+        None
+    };
+
+    Ok(FileContext {
+        col,
+        safe_col,
+        safe_record_id,
+        safe_filename,
+        record,
+    })
+}
+
 async fn upload_file_handler(
     State(state): State<Arc<AppState>>,
+    headers: HeaderMap,
     Path((collection, record_id, filename)): Path<(String, String, String)>,
     body: Bytes,
 ) -> impl IntoResponse {
-    let safe_name = filename.replace(['/', '\\', '.'], "_");
+    let ctx = match resolve_file_context(&state, &collection, &record_id, &filename).await {
+        Ok(c) => c,
+        Err(err) => return err.into_response(),
+    };
+
+    let rule = if ctx.record.is_some() {
+        &ctx.col.update_rule
+    } else {
+        &ctx.col.create_rule
+    };
+    if let Err(err) =
+        check_record_rule(rule, &headers, &state, ctx.record.as_ref(), None).await
+    {
+        return err.into_response();
+    }
+
+    let settings = match db::get_settings(&state.pool).await {
+        Ok(s) => s,
+        Err(e) => {
+            return (
+                StatusCode::INTERNAL_SERVER_ERROR,
+                Json(json!({ "error": e.to_string() })),
+            )
+                .into_response();
+        }
+    };
+
+    if settings.s3_enabled {
+        let key = format!("{}/{}/{}", ctx.safe_col, ctx.safe_record_id, ctx.safe_filename);
+        let mime = storage::detect_mime_type(&ctx.safe_filename);
+        if let Err(e) = storage::s3_put_object(&settings, &key, body.to_vec(), mime).await {
+            return (
+                StatusCode::BAD_GATEWAY,
+                Json(json!({ "error": e })),
+            )
+                .into_response();
+        }
+        return (
+            StatusCode::CREATED,
+            Json(json!({ "filename": ctx.safe_filename, "size": body.len(), "storage": "s3" })),
+        )
+            .into_response();
+    }
+
     let dir = state
         .data_dir
         .join("storage")
-        .join(&collection)
-        .join(&record_id);
+        .join(&ctx.safe_col)
+        .join(&ctx.safe_record_id);
     if let Err(e) = std::fs::create_dir_all(&dir) {
         return (
             StatusCode::INTERNAL_SERVER_ERROR,
@@ -948,7 +1180,7 @@ async fn upload_file_handler(
         )
             .into_response();
     }
-    let path = dir.join(&filename);
+    let path = dir.join(&ctx.safe_filename);
     if let Err(e) = std::fs::write(&path, &body) {
         return (
             StatusCode::INTERNAL_SERVER_ERROR,
@@ -956,30 +1188,139 @@ async fn upload_file_handler(
         )
             .into_response();
     }
-    let _ = safe_name;
     (
         StatusCode::CREATED,
-        Json(json!({ "filename": filename, "size": body.len() })),
+        Json(json!({ "filename": ctx.safe_filename, "size": body.len(), "storage": "local" })),
     )
         .into_response()
 }
 
 async fn serve_file_handler(
     State(state): State<Arc<AppState>>,
+    headers: HeaderMap,
     Path((collection, record_id, filename)): Path<(String, String, String)>,
+    Query(query): Query<FileTokenQuery>,
 ) -> impl IntoResponse {
+    let ctx = match resolve_file_context(&state, &collection, &record_id, &filename).await {
+        Ok(c) => c,
+        Err(err) => return err.into_response(),
+    };
+
+    let mut effective_headers = headers;
+    if !effective_headers.contains_key(header::AUTHORIZATION) {
+        if let Some(tok) = query.token.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+            if let Ok(val) = format!("Bearer {tok}").parse() {
+                effective_headers.insert(header::AUTHORIZATION, val);
+            }
+        }
+    }
+
+    if let Err(err) = check_record_rule(
+        &ctx.col.view_rule,
+        &effective_headers,
+        &state,
+        ctx.record.as_ref(),
+        None,
+    )
+    .await
+    {
+        return err.into_response();
+    }
+
+    let mime = storage::detect_mime_type(&ctx.safe_filename);
+    let settings = match db::get_settings(&state.pool).await {
+        Ok(s) => s,
+        Err(e) => {
+            return (
+                StatusCode::INTERNAL_SERVER_ERROR,
+                Json(json!({ "error": e.to_string() })),
+            )
+                .into_response();
+        }
+    };
+
+    if settings.s3_enabled {
+        let key = format!("{}/{}/{}", ctx.safe_col, ctx.safe_record_id, ctx.safe_filename);
+        match storage::s3_get_object(&settings, &key).await {
+            Ok(Some(bytes)) => return ([(header::CONTENT_TYPE, mime)], bytes).into_response(),
+            Ok(None) => {
+                return (
+                    StatusCode::NOT_FOUND,
+                    Json(json!({ "error": "File not found" })),
+                )
+                    .into_response();
+            }
+            Err(e) => {
+                return (StatusCode::BAD_GATEWAY, Json(json!({ "error": e }))).into_response();
+            }
+        }
+    }
+
     let path = state
         .data_dir
         .join("storage")
-        .join(&collection)
-        .join(&record_id)
-        .join(&filename);
+        .join(&ctx.safe_col)
+        .join(&ctx.safe_record_id)
+        .join(&ctx.safe_filename);
     match std::fs::read(&path) {
-        Ok(bytes) => (
-            [(header::CONTENT_TYPE, "application/octet-stream")],
-            bytes,
+        Ok(bytes) => ([(header::CONTENT_TYPE, mime)], bytes).into_response(),
+        Err(_) => (
+            StatusCode::NOT_FOUND,
+            Json(json!({ "error": "File not found" })),
         )
             .into_response(),
+    }
+}
+
+async fn delete_file_handler(
+    State(state): State<Arc<AppState>>,
+    headers: HeaderMap,
+    Path((collection, record_id, filename)): Path<(String, String, String)>,
+) -> impl IntoResponse {
+    let ctx = match resolve_file_context(&state, &collection, &record_id, &filename).await {
+        Ok(c) => c,
+        Err(err) => return err.into_response(),
+    };
+
+    if let Err(err) = check_record_rule(
+        &ctx.col.update_rule,
+        &headers,
+        &state,
+        ctx.record.as_ref(),
+        None,
+    )
+    .await
+    {
+        return err.into_response();
+    }
+
+    let settings = match db::get_settings(&state.pool).await {
+        Ok(s) => s,
+        Err(e) => {
+            return (
+                StatusCode::INTERNAL_SERVER_ERROR,
+                Json(json!({ "error": e.to_string() })),
+            )
+                .into_response();
+        }
+    };
+
+    if settings.s3_enabled {
+        let key = format!("{}/{}/{}", ctx.safe_col, ctx.safe_record_id, ctx.safe_filename);
+        if let Err(e) = storage::s3_delete_object(&settings, &key).await {
+            return (StatusCode::BAD_GATEWAY, Json(json!({ "error": e }))).into_response();
+        }
+        return StatusCode::NO_CONTENT.into_response();
+    }
+
+    let path = state
+        .data_dir
+        .join("storage")
+        .join(&ctx.safe_col)
+        .join(&ctx.safe_record_id)
+        .join(&ctx.safe_filename);
+    match std::fs::remove_file(&path) {
+        Ok(_) => StatusCode::NO_CONTENT.into_response(),
         Err(_) => (
             StatusCode::NOT_FOUND,
             Json(json!({ "error": "File not found" })),
@@ -1128,8 +1469,12 @@ async fn create_backup_handler(
 
 async fn download_backup_handler(
     State(state): State<Arc<AppState>>,
+    headers: HeaderMap,
     Path(name): Path<String>,
 ) -> impl IntoResponse {
+    if let Err(err) = check_rule(&None, &headers, &state).await {
+        return err.into_response();
+    }
     let safe = name.replace(['/', '\\'], "");
     let path = state.data_dir.join("backups").join(&safe);
     match std::fs::read(&path) {
@@ -1172,17 +1517,67 @@ async fn delete_backup_handler(
     }
 }
 
+#[derive(Debug, Deserialize)]
+struct RealtimeQuery {
+    collections: Option<String>,
+}
+
 async fn realtime_sse_handler(
     State(state): State<Arc<AppState>>,
+    headers: HeaderMap,
+    Query(query): Query<RealtimeQuery>,
 ) -> Sse<impl Stream<Item = Result<Event, Infallible>>> {
-    let rx = state.realtime_tx.subscribe();
-    let stream = BroadcastStream::new(rx).filter_map(|msg| match msg {
-        Ok(evt) => {
-            let data = serde_json::to_string(&evt).unwrap_or_default();
-            Some(Ok(Event::default().event("pgpocket").data(data)))
-        }
-        Err(_) => None,
+    let allowed_cols: Option<Vec<String>> = query.collections.map(|s| {
+        s.split(',')
+            .map(|item| item.trim().to_string())
+            .filter(|item| !item.is_empty())
+            .collect()
     });
+    let caller = Arc::new(resolve_caller_auth(&headers, &state).await);
+    let rx = state.realtime_tx.subscribe();
+
+    let stream = BroadcastStream::new(rx).then(move |msg| {
+        let state = state.clone();
+        let allowed_cols = allowed_cols.clone();
+        let caller = caller.clone();
+        async move {
+            match msg {
+                Ok(evt) => {
+                    if let Some(cols) = &allowed_cols {
+                        if !cols.iter().any(|c| c == &evt.collection) {
+                            return None;
+                        }
+                    }
+                    if !matches!(caller.as_ref(), CallerAuth::Admin) {
+                        if let Ok(Some(col)) = db::get_collection_by_name(&state.pool, &evt.collection).await {
+                            let rule = col.view_rule.as_ref().or(col.list_rule.as_ref());
+                            let allowed = match rule {
+                                Some(r) if r.trim().is_empty() => true,
+                                Some(expr) => {
+                                    let auth_ctx = match caller.as_ref() {
+                                        CallerAuth::User(ctx) => Some(ctx),
+                                        _ => None,
+                                    };
+                                    evaluate_expression(expr, auth_ctx, Some(&evt.record), None)
+                                        .unwrap_or(false)
+                                }
+                                None => db::count_admins(&state.pool).await.unwrap_or(0) == 0,
+                            };
+                            if !allowed {
+                                return None;
+                            }
+                        }
+                    }
+                    let data = serde_json::to_string(&evt).unwrap_or_default();
+                    Some(Ok(Event::default().event("pgpocket").data(data)))
+                }
+                Err(BroadcastStreamRecvError::Lagged(skipped)) => {
+                    let data = json!({ "missed": skipped }).to_string();
+                    Some(Ok(Event::default().event("resync").data(data)))
+                }
+            }
+        }
+    }).filter_map(|opt| opt);
 
     Sse::new(stream).keep_alive(KeepAlive::default())
 }
