@@ -1,0 +1,17 @@
+# PgPocket
+
+> Open-source single-executable Backend-as-a-Service powered by PostgreSQL, written in Rust.
+
+## Documentation
+- [Introduction & Downloads](./docs.html#introduction)
+- [GitHub Releases](https://github.com/jboycalisnao/PgPocket/releases)
+- [Full Documentation (HTML)](./docs.html)
+- [Complete Agent Reference (Markdown)](./llms-full.txt)
+- [JavaScript/TypeScript SDK (npm: pgpocket)](./docs.html#js-sdk)
+- [REST API Reference](./docs.html#rest-api)
+- [API Rules & Filter Syntax](./docs.html#api-rules)
+- [Realtime SSE](./docs.html#realtime)
+- [File Storage & S3/R2](./docs.html#storage)
+- [Backups & Restore](./docs.html#backups)
+- [SMTP & Auth Email Flows](./docs.html#mail)
+- [CLI & Environment Variables](./docs.html#cli)

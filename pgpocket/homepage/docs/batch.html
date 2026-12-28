@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Batch API — PgPocket Docs</title>
+  <link rel="alternate" type="text/markdown" title="PgPocket Agent Reference (llms-full.txt)" href="../llms-full.txt" />
+  <link rel="icon" type="image/svg+xml" href="../assets/logo.svg" />
+  <link rel="stylesheet" href="../styles.css" />
+  <link rel="stylesheet" href="./docs.css" />
+</head>
+<body>
+  <div class="top-agent-banner">
+    <div class="top-agent-banner-inner">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:15px;height:15px;flex-shrink:0;"><rect x="3" y="11" width="18" height="10" rx="2"/><circle cx="12" cy="5" r="2"/><path d="M12 7v4"/><line x1="8" y1="16" x2="8.01" y2="16"/><line x1="16" y1="16" x2="16.01" y2="16"/></svg>
+      <span>Building with an AI coding agent?</span>
+      <a href="../index.html#agent-onboarding">Onboard Agents &rarr;</a>
+      <span style="opacity:0.45;">|</span>
+      <a href="../llms-full.txt">llms-full.txt</a>
+    </div>
+  </div>
+  <header class="site-header">
+    <div class="header-inner">
+      <a href="../index.html" class="brand">
+        <img src="../assets/logo.svg" alt="PgPocket logo" />
+        <span>PgPocket</span>
+        <span class="brand-version">v0.1.0</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a href="../index.html#features">Features</a>
+        <a href="../index.html#quickstart">Quick Start</a>
+        <a href="./introduction.html" style="color: var(--accent); font-weight: 600;">Docs</a>
+        <a href="../branding.html">Branding</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <div class="docs-layout">
+      <aside class="docs-sidebar" aria-label="Documentation navigation">
+
+      <div class="docs-group">
+        <div class="docs-sidebar-title">Getting Started</div>
+        <nav class="docs-toc">
+          <a href="./introduction.html" class="">Introduction & Releases</a>
+          <a href="./how-to-use.html" class="">How to use PgPocket</a>
+          <a href="./collections.html" class="">Collections & Schema</a>
+          <a href="./api-rules.html" class="">API Rules & Filters</a>
+          <a href="./authentication.html" class="">Auth, JWT & RBAC</a>
+          <a href="./api-keys.html" class="">Secret API Keys</a>
+          <a href="./oauth2.html" class="">OAuth2 Providers</a>
+          <a href="./storage.html" class="">Files & S3 / R2</a>
+          <a href="./mail.html" class="">Sending Emails (SMTP)</a>
+          <a href="./backups.html" class="">Backups & Restore</a>
+          <a href="./realtime.html" class="">Realtime SSE</a>
+          <a href="./production.html" class="">Going to Production</a>
+        </nav>
+      </div>
+
+      <div class="docs-group">
+        <div class="docs-sidebar-title">SDK & Web API</div>
+        <nav class="docs-toc">
+          <a href="./js-sdk.html" class=""><span class="docs-badge">JS</span>pgpocket SDK</a>
+          <a href="./rest-api.html" class="">REST API Reference</a>
+          <a href="./batch.html" class="active">Batch API</a>
+          <a href="./sql-console.html" class="">SQL Console & Logs</a>
+        </nav>
+      </div>
+
+      <div class="docs-group">
+        <div class="docs-sidebar-title">Extend with Rust</div>
+        <nav class="docs-toc">
+          <a href="./extend-overview.html" class=""><span class="docs-badge">RS</span>Overview</a>
+          <a href="./extend-routing.html" class=""><span class="docs-badge">RS</span>Routing</a>
+          <a href="./extend-database.html" class=""><span class="docs-badge">RS</span>Database</a>
+          <a href="./crons.html" class=""><span class="docs-badge">RS</span>Crons</a>
+          <a href="./cli.html" class=""><span class="docs-badge">CLI</span>Flags & Env</a>
+        </nav>
+      </div>
+      </aside>
+
+      <div class="docs-main">
+        <div class="docs-agent-bar">
+          <div style="font-size: 13.5px; color: var(--text);">
+            <strong>Onboard Coding Agents:</strong> Copy the unified PgPocket Markdown spec for any agent.
+          </div>
+          <button type="button" class="btn btn-primary" id="copyFullDocsBtn" title="Compatible with Claude, Antigravity, Cursor, and Codex" style="display:inline-flex; align-items:center; gap:14px; border-radius:9999px; padding:12px 26px; font-size:15px; background:#0f172a; border-color:#0f172a; color:#ffffff; font-weight:600;">
+            <span style="display:inline-flex; align-items:center;" aria-hidden="true">
+              <span style="width:32px; height:32px; border-radius:9999px; background:#1e293b; border:2px solid #0f172a; display:inline-flex; align-items:center; justify-content:center; z-index:4;"><svg width="20" height="20" viewBox="0 0 24 24" fill="#D97757"><path d="M12 2.2l1.6 5.9 5.1-3.3-3.3 5.1L21.3 12l-5.9 1.6 3.3 5.1-5.1-3.3L12 21.3l-1.6-5.9-5.1 3.3 3.3-5.1L2.7 12l5.9-1.6-3.3-5.1 5.1 3.3L12 2.2z"/></svg></span>
+              <span style="width:32px; height:32px; border-radius:9999px; background:#1e293b; border:2px solid #0f172a; display:inline-flex; align-items:center; justify-content:center; margin-left:-10px; z-index:3;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M12 2C12.6 7.4 16.6 11.4 22 12C16.6 12.6 12.6 16.6 12 22C11.4 16.6 7.4 12.6 2 12C7.4 11.4 11.4 7.4 12 2Z" fill="#93c5fd"/></svg></span>
+              <span style="width:32px; height:32px; border-radius:9999px; background:#1e293b; border:2px solid #0f172a; display:inline-flex; align-items:center; justify-content:center; margin-left:-10px; z-index:2;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><polygon points="12,2 21,7 21,17 12,22 3,17 3,7" fill="#0f172a"/><polygon points="12,2 21,7 12,12 3,7" fill="#64748b"/><polygon points="12,6 16.5,14 12,12 7.5,14" fill="#ffffff"/></svg></span>
+              <span style="width:32px; height:32px; border-radius:9999px; background:#1e293b; border:2px solid #0f172a; display:inline-flex; align-items:center; justify-content:center; margin-left:-10px; z-index:1;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a4.2 4.2 0 0 1 3.6 2.1l3.6 6.2a4.2 4.2 0 0 1-1.5 5.7l-3.6 2.1a4.2 4.2 0 0 1-4.2 0l-3.6-2.1a4.2 4.2 0 0 1-1.5-5.7l3.6-6.2A4.2 4.2 0 0 1 12 3z"/><circle cx="12" cy="12" r="2.6"/></svg></span>
+            </span>
+            <span id="copyFullDocsLabel">Copy Markdown for Agents</span>
+          </button>
+        </div>
+
+        <article class="docs-article">
+          <div class="docs-breadcrumb">Docs / SDK & Web API / Batch API</div>
+          
+    <h1>Batch API</h1>
+    <p>Execute multiple <code>POST</code>, <code>PATCH</code>, and <code>DELETE</code> record operations in a single HTTP request. Enable and configure limits in <strong>Settings &rarr; Application</strong>.</p>
+    <pre class="docs-pre"><code>const results = await pg.batch([
+  { method: 'POST', url: '/api/collections/posts/records', body: { title: 'First' } },
+  { method: 'PATCH', url: '/api/collections/posts/records/RECORD_ID', body: { title: 'Updated' } },
+  { method: 'DELETE', url: '/api/collections/posts/records/OTHER_ID' },
+]);</code></pre>
+  
+        </article>
+
+        <div class="docs-pager">
+          <a href="./rest-api.html"><span class="docs-pager-label">&larr; Previous</span><span class="docs-pager-title">REST API Reference</span></a>
+          <a href="./sql-console.html" style="text-align:right;"><span class="docs-pager-label">Next &rarr;</span><span class="docs-pager-title">SQL Console & Logs</span></a>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <p>PgPocket — Open-source under the MIT License.</p>
+    </div>
+  </footer>
+
+  <script>
+    document.getElementById('copyFullDocsBtn')?.addEventListener('click', async () => {
+      try {
+        const res = await fetch('../llms-full.txt');
+        const text = await res.text();
+        await navigator.clipboard.writeText(text);
+        const label = document.getElementById('copyFullDocsLabel');
+        if (label) {
+          label.textContent = 'Copied llms-full.txt!';
+          setTimeout(() => { label.textContent = 'Copy Markdown for Agents'; }, 2000);
+        }
+      } catch {}
+    });
+  </script>
+</body>
+</html>

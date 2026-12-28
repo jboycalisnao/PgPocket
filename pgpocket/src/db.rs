@@ -5,8 +5,9 @@ use uuid::Uuid;
 
 use crate::auth::{hash_password, verify_password};
 use crate::models::{
-    AdminInfo, ApiLogEntry, AppSettings, Collection, CreateCollectionRequest, FieldType,
+    AdminInfo, ApiLogEntry, AppSettings, Collection, CreateCollectionRequest, CronJob, FieldType,
     PaginatedRecords, RateLimitRule, SchemaField, SqlConsoleResult, UpdateCollectionRequest,
+    UpsertCronJobRequest,
 };
 
 pub async fn connect_pool(database_url: &str) -> Result<PgPool, sqlx::Error> {
@@ -44,6 +45,7 @@ pub async fn run_migrations(pool: &PgPool) -> Result<(), sqlx::Error> {
             create_rule text,
             update_rule text,
             delete_rule text,
+            login_alert boolean NOT NULL DEFAULT false,
             created timestamptz NOT NULL DEFAULT now(),
             updated timestamptz NOT NULL DEFAULT now()
         );
@@ -54,12 +56,14 @@ pub async fn run_migrations(pool: &PgPool) -> Result<(), sqlx::Error> {
 
     // Backfill columns if upgrading an existing _pgpocket_collections table
     for col_ddl in [
+        "ALTER TABLE _pgpocket_admins ADD COLUMN IF NOT EXISTS token_version integer NOT NULL DEFAULT 1",
         "ALTER TABLE _pgpocket_collections ADD COLUMN IF NOT EXISTS view_query text",
         "ALTER TABLE _pgpocket_collections ADD COLUMN IF NOT EXISTS list_rule text",
         "ALTER TABLE _pgpocket_collections ADD COLUMN IF NOT EXISTS view_rule text",
         "ALTER TABLE _pgpocket_collections ADD COLUMN IF NOT EXISTS create_rule text",
         "ALTER TABLE _pgpocket_collections ADD COLUMN IF NOT EXISTS update_rule text",
         "ALTER TABLE _pgpocket_collections ADD COLUMN IF NOT EXISTS delete_rule text",
+        "ALTER TABLE _pgpocket_collections ADD COLUMN IF NOT EXISTS login_alert boolean NOT NULL DEFAULT false",
     ] {
         sqlx::query(col_ddl).execute(pool).await?;
     }
@@ -101,6 +105,7 @@ pub async fn run_migrations(pool: &PgPool) -> Result<(), sqlx::Error> {
         "ALTER TABLE _pgpocket_settings ADD COLUMN IF NOT EXISTS s3_region text NOT NULL DEFAULT ''",
         "ALTER TABLE _pgpocket_settings ADD COLUMN IF NOT EXISTS s3_access_key text NOT NULL DEFAULT ''",
         "ALTER TABLE _pgpocket_settings ADD COLUMN IF NOT EXISTS s3_secret_key text NOT NULL DEFAULT ''",
+        "ALTER TABLE _pgpocket_settings ADD COLUMN IF NOT EXISTS backups_s3_enabled boolean NOT NULL DEFAULT false",
         "ALTER TABLE _pgpocket_settings ADD COLUMN IF NOT EXISTS accent_color text NOT NULL DEFAULT '#606E8C'",
         "ALTER TABLE _pgpocket_settings ADD COLUMN IF NOT EXISTS batch_enabled boolean NOT NULL DEFAULT true",
         "ALTER TABLE _pgpocket_settings ADD COLUMN IF NOT EXISTS batch_max_requests integer NOT NULL DEFAULT 50",
@@ -120,6 +125,59 @@ pub async fn run_migrations(pool: &PgPool) -> Result<(), sqlx::Error> {
     ] {
         sqlx::query(s_ddl).execute(pool).await?;
     }
+
+    sqlx::query(
+        r#"
+        CREATE TABLE IF NOT EXISTS _pgpocket_api_keys (
+            id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+            name text NOT NULL,
+            key_prefix text NOT NULL,
+            key_hash text UNIQUE NOT NULL,
+            last_used_at timestamptz,
+            created timestamptz NOT NULL DEFAULT now()
+        );
+        "#,
+    )
+    .execute(pool)
+    .await?;
+
+    sqlx::query(
+        r#"
+        CREATE TABLE IF NOT EXISTS _pgpocket_oauth_providers (
+            id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+            collection_name text NOT NULL DEFAULT 'users',
+            provider text NOT NULL,
+            enabled boolean NOT NULL DEFAULT false,
+            client_id text NOT NULL DEFAULT '',
+            client_secret text NOT NULL DEFAULT '',
+            auth_url text NOT NULL DEFAULT '',
+            token_url text NOT NULL DEFAULT '',
+            user_info_url text NOT NULL DEFAULT '',
+            scopes text NOT NULL DEFAULT '',
+            created timestamptz NOT NULL DEFAULT now(),
+            updated timestamptz NOT NULL DEFAULT now(),
+            UNIQUE(collection_name, provider)
+        );
+        "#,
+    )
+    .execute(pool)
+    .await?;
+
+    sqlx::query(
+        r#"
+        CREATE TABLE IF NOT EXISTS _pgpocket_external_auths (
+            id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+            collection_name text NOT NULL,
+            record_id uuid NOT NULL,
+            provider text NOT NULL,
+            provider_id text NOT NULL,
+            created timestamptz NOT NULL DEFAULT now(),
+            UNIQUE(collection_name, provider, provider_id)
+        );
+        "#,
+    )
+    .execute(pool)
+    .await?;
 
     sqlx::query(
         r#"
@@ -145,6 +203,25 @@ pub async fn run_migrations(pool: &PgPool) -> Result<(), sqlx::Error> {
     .execute(pool)
     .await?;
 
+    sqlx::query(
+        r#"
+        CREATE TABLE IF NOT EXISTS _pgpocket_crons (
+            id text PRIMARY KEY,
+            expression text NOT NULL,
+            job_type text NOT NULL DEFAULT 'sql',
+            target text NOT NULL DEFAULT '',
+            description text NOT NULL DEFAULT '',
+            enabled boolean NOT NULL DEFAULT true,
+            last_run timestamptz,
+            last_status text NOT NULL DEFAULT '',
+            created timestamptz NOT NULL DEFAULT now(),
+            updated timestamptz NOT NULL DEFAULT now()
+        );
+        "#,
+    )
+    .execute(pool)
+    .await?;
+
     // Seed default 'users' auth collection if no collections exist yet
     let count_row = sqlx::query("SELECT COUNT(*)::bigint AS cnt FROM _pgpocket_collections")
         .fetch_one(pool)
@@ -164,8 +241,9 @@ pub async fn run_migrations(pool: &PgPool) -> Result<(), sqlx::Error> {
             list_rule: Some("@request.auth.id != \"\"".to_string()),
             view_rule: Some("@request.auth.id != \"\"".to_string()),
             create_rule: Some("".to_string()),
-            update_rule: Some("@request.auth.id != \"\"".to_string()),
+            update_rule: Some("@request.auth.id = id".to_string()),
             delete_rule: None,
+            login_alert: false,
         };
         let _ = create_collection(pool, default_users).await;
     }
@@ -302,6 +380,7 @@ fn row_to_collection(r: &sqlx::postgres::PgRow) -> Collection {
         create_rule: r.get("create_rule"),
         update_rule: r.get("update_rule"),
         delete_rule: r.get("delete_rule"),
+        login_alert: r.get("login_alert"),
         created: r.get("created"),
         updated: r.get("updated"),
     }
@@ -309,7 +388,7 @@ fn row_to_collection(r: &sqlx::postgres::PgRow) -> Collection {
 
 pub async fn list_collections(pool: &PgPool) -> Result<Vec<Collection>, sqlx::Error> {
     let rows = sqlx::query(
-        "SELECT id, name, collection_type, schema, view_query, list_rule, view_rule, create_rule, update_rule, delete_rule, created, updated FROM _pgpocket_collections ORDER BY created ASC",
+        "SELECT id, name, collection_type, schema, view_query, list_rule, view_rule, create_rule, update_rule, delete_rule, login_alert, created, updated FROM _pgpocket_collections ORDER BY created ASC",
     )
     .fetch_all(pool)
     .await?;
@@ -322,7 +401,7 @@ pub async fn get_collection_by_name(
     name: &str,
 ) -> Result<Option<Collection>, sqlx::Error> {
     let row = sqlx::query(
-        "SELECT id, name, collection_type, schema, view_query, list_rule, view_rule, create_rule, update_rule, delete_rule, created, updated FROM _pgpocket_collections WHERE name = $1",
+        "SELECT id, name, collection_type, schema, view_query, list_rule, view_rule, create_rule, update_rule, delete_rule, login_alert, created, updated FROM _pgpocket_collections WHERE name = $1",
     )
     .bind(name)
     .fetch_optional(pool)
@@ -428,9 +507,9 @@ pub async fn create_collection(
     let schema_json = serde_json::to_value(&req.schema).map_err(|e| e.to_string())?;
     let row = sqlx::query(
         r#"
-        INSERT INTO _pgpocket_collections (name, collection_type, schema, view_query, list_rule, view_rule, create_rule, update_rule, delete_rule)
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-        RETURNING id, name, collection_type, schema, view_query, list_rule, view_rule, create_rule, update_rule, delete_rule, created, updated
+        INSERT INTO _pgpocket_collections (name, collection_type, schema, view_query, list_rule, view_rule, create_rule, update_rule, delete_rule, login_alert)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+        RETURNING id, name, collection_type, schema, view_query, list_rule, view_rule, create_rule, update_rule, delete_rule, login_alert, created, updated
         "#,
     )
     .bind(&table_name)
@@ -442,6 +521,7 @@ pub async fn create_collection(
     .bind(&req.create_rule)
     .bind(&req.update_rule)
     .bind(&req.delete_rule)
+    .bind(req.login_alert)
     .fetch_one(&mut *tx)
     .await
     .map_err(|e| format!("Failed to register collection: {e}"))?;
@@ -530,14 +610,15 @@ pub async fn update_collection(
     let create_rule = req.create_rule.unwrap_or(existing.create_rule);
     let update_rule = req.update_rule.unwrap_or(existing.update_rule);
     let delete_rule = req.delete_rule.unwrap_or(existing.delete_rule);
+    let login_alert = req.login_alert.unwrap_or(existing.login_alert);
     let schema_json = serde_json::to_value(&next_schema).map_err(|e| e.to_string())?;
 
     let row = sqlx::query(
         r#"
         UPDATE _pgpocket_collections
-        SET schema = $1, view_query = $2, list_rule = $3, view_rule = $4, create_rule = $5, update_rule = $6, delete_rule = $7, updated = now()
-        WHERE name = $8
-        RETURNING id, name, collection_type, schema, view_query, list_rule, view_rule, create_rule, update_rule, delete_rule, created, updated
+        SET schema = $1, view_query = $2, list_rule = $3, view_rule = $4, create_rule = $5, update_rule = $6, delete_rule = $7, login_alert = $8, updated = now()
+        WHERE name = $9
+        RETURNING id, name, collection_type, schema, view_query, list_rule, view_rule, create_rule, update_rule, delete_rule, login_alert, created, updated
         "#,
     )
     .bind(&schema_json)
@@ -547,6 +628,7 @@ pub async fn update_collection(
     .bind(&create_rule)
     .bind(&update_rule)
     .bind(&delete_rule)
+    .bind(login_alert)
     .bind(&existing.name)
     .fetch_one(&mut *tx)
     .await
@@ -1094,7 +1176,7 @@ fn bind_dynamic_value<'q>(
 
 pub async fn get_settings(pool: &PgPool) -> Result<AppSettings, sqlx::Error> {
     let row = sqlx::query(
-        "SELECT app_name, app_url, token_duration_hours, accent_color, batch_enabled, batch_max_requests, batch_timeout_sec, batch_max_body_size, ip_proxy_enabled, trusted_proxy_headers, ip_priority, rate_limit_enabled, rate_limit_max_requests, rate_limit_interval_sec, rate_limit_rules, rate_limit_excluded_ips, superuser_ips_enabled, superuser_ips, hide_controls, smtp_host, smtp_port, smtp_username, smtp_password, sender_name, sender_address, s3_enabled, s3_endpoint, s3_bucket, s3_region, s3_access_key, s3_secret_key FROM _pgpocket_settings WHERE id = 1",
+        "SELECT app_name, app_url, token_duration_hours, accent_color, batch_enabled, batch_max_requests, batch_timeout_sec, batch_max_body_size, ip_proxy_enabled, trusted_proxy_headers, ip_priority, rate_limit_enabled, rate_limit_max_requests, rate_limit_interval_sec, rate_limit_rules, rate_limit_excluded_ips, superuser_ips_enabled, superuser_ips, hide_controls, smtp_host, smtp_port, smtp_username, smtp_password, sender_name, sender_address, s3_enabled, s3_endpoint, s3_bucket, s3_region, s3_access_key, s3_secret_key, backups_s3_enabled FROM _pgpocket_settings WHERE id = 1",
     )
     .fetch_one(pool)
     .await?;
@@ -1136,6 +1218,7 @@ pub async fn get_settings(pool: &PgPool) -> Result<AppSettings, sqlx::Error> {
         s3_region: row.get("s3_region"),
         s3_access_key: row.get("s3_access_key"),
         s3_secret_key: row.get("s3_secret_key"),
+        backups_s3_enabled: row.get("backups_s3_enabled"),
     })
 }
 
@@ -1157,10 +1240,10 @@ pub async fn update_settings(
             superuser_ips_enabled = $22, superuser_ips = $23, hide_controls = $24,
             batch_timeout_sec = $25, batch_max_body_size = $26, ip_priority = $27,
             rate_limit_rules = $28, rate_limit_excluded_ips = $29,
-            s3_access_key = $30, s3_secret_key = $31,
+            s3_access_key = $30, s3_secret_key = $31, backups_s3_enabled = $32,
             updated = now()
         WHERE id = 1
-        RETURNING app_name, app_url, token_duration_hours, accent_color, batch_enabled, batch_max_requests, batch_timeout_sec, batch_max_body_size, ip_proxy_enabled, trusted_proxy_headers, ip_priority, rate_limit_enabled, rate_limit_max_requests, rate_limit_interval_sec, rate_limit_rules, rate_limit_excluded_ips, superuser_ips_enabled, superuser_ips, hide_controls, smtp_host, smtp_port, smtp_username, smtp_password, sender_name, sender_address, s3_enabled, s3_endpoint, s3_bucket, s3_region, s3_access_key, s3_secret_key
+        RETURNING app_name, app_url, token_duration_hours, accent_color, batch_enabled, batch_max_requests, batch_timeout_sec, batch_max_body_size, ip_proxy_enabled, trusted_proxy_headers, ip_priority, rate_limit_enabled, rate_limit_max_requests, rate_limit_interval_sec, rate_limit_rules, rate_limit_excluded_ips, superuser_ips_enabled, superuser_ips, hide_controls, smtp_host, smtp_port, smtp_username, smtp_password, sender_name, sender_address, s3_enabled, s3_endpoint, s3_bucket, s3_region, s3_access_key, s3_secret_key, backups_s3_enabled
         "#,
     )
     .bind(&settings.app_name)
@@ -1194,6 +1277,7 @@ pub async fn update_settings(
     .bind(&settings.rate_limit_excluded_ips)
     .bind(&settings.s3_access_key)
     .bind(&settings.s3_secret_key)
+    .bind(settings.backups_s3_enabled)
     .fetch_one(pool)
     .await?;
 
@@ -1234,7 +1318,372 @@ pub async fn update_settings(
         s3_region: row.get("s3_region"),
         s3_access_key: row.get("s3_access_key"),
         s3_secret_key: row.get("s3_secret_key"),
+        backups_s3_enabled: row.get("backups_s3_enabled"),
     })
+}
+
+fn sha256_hex(input: &str) -> String {
+    use sha2::{Digest, Sha256};
+    let mut hasher = Sha256::new();
+    hasher.update(input.as_bytes());
+    hex::encode(hasher.finalize())
+}
+
+pub async fn list_api_keys(pool: &PgPool) -> Result<Vec<crate::models::ApiKeyInfo>, sqlx::Error> {
+    let rows = sqlx::query(
+        "SELECT id, name, key_prefix, last_used_at, created FROM _pgpocket_api_keys ORDER BY created DESC",
+    )
+    .fetch_all(pool)
+    .await?;
+
+    Ok(rows
+        .into_iter()
+        .map(|r| crate::models::ApiKeyInfo {
+            id: r.get("id"),
+            name: r.get("name"),
+            key_prefix: r.get("key_prefix"),
+            last_used_at: r.get("last_used_at"),
+            created: r.get("created"),
+        })
+        .collect())
+}
+
+pub async fn create_api_key(
+    pool: &PgPool,
+    name: &str,
+) -> Result<(crate::models::ApiKeyInfo, String), String> {
+    let clean_name = name.trim();
+    if clean_name.is_empty() {
+        return Err("API key name is required".to_string());
+    }
+    let raw_secret = format!(
+        "pgp_sk_{}{}",
+        Uuid::new_v4().simple(),
+        Uuid::new_v4().simple()
+    );
+    let prefix = format!("{}...", &raw_secret[..14]);
+    let hash = sha256_hex(&raw_secret);
+
+    let row = sqlx::query(
+        r#"
+        INSERT INTO _pgpocket_api_keys (name, key_prefix, key_hash)
+        VALUES ($1, $2, $3)
+        RETURNING id, name, key_prefix, last_used_at, created
+        "#,
+    )
+    .bind(clean_name)
+    .bind(&prefix)
+    .bind(&hash)
+    .fetch_one(pool)
+    .await
+    .map_err(|e| format!("Failed creating API key: {e}"))?;
+
+    let info = crate::models::ApiKeyInfo {
+        id: row.get("id"),
+        name: row.get("name"),
+        key_prefix: row.get("key_prefix"),
+        last_used_at: row.get("last_used_at"),
+        created: row.get("created"),
+    };
+    Ok((info, raw_secret))
+}
+
+pub async fn delete_api_key(pool: &PgPool, id: Uuid) -> Result<bool, sqlx::Error> {
+    let res = sqlx::query("DELETE FROM _pgpocket_api_keys WHERE id = $1")
+        .bind(id)
+        .execute(pool)
+        .await?;
+    Ok(res.rows_affected() > 0)
+}
+
+pub async fn verify_api_key(pool: &PgPool, raw_secret: &str) -> bool {
+    let trimmed = raw_secret.trim();
+    if !trimmed.starts_with("pgp_sk_") {
+        return false;
+    }
+    let hash = sha256_hex(trimmed);
+    sqlx::query(
+        "UPDATE _pgpocket_api_keys SET last_used_at = now() WHERE key_hash = $1 RETURNING id",
+    )
+    .bind(&hash)
+    .fetch_optional(pool)
+    .await
+    .ok()
+    .flatten()
+    .is_some()
+}
+
+pub async fn get_admin_token_version(pool: &PgPool, email: &str) -> i32 {
+    let clean = email.trim().to_lowercase();
+    sqlx::query("SELECT COALESCE(token_version, 1) AS tv FROM _pgpocket_admins WHERE email = $1")
+        .bind(&clean)
+        .fetch_optional(pool)
+        .await
+        .ok()
+        .flatten()
+        .map(|r| r.get::<i32, _>("tv"))
+        .unwrap_or(1)
+}
+
+pub async fn bump_admin_token_version(pool: &PgPool, id: Uuid) -> Result<(), sqlx::Error> {
+    sqlx::query("UPDATE _pgpocket_admins SET token_version = COALESCE(token_version, 1) + 1, updated = now() WHERE id = $1")
+        .bind(id)
+        .execute(pool)
+        .await?;
+    Ok(())
+}
+
+pub async fn get_record_token_version(pool: &PgPool, col_name: &str, id: Uuid) -> i32 {
+    if !is_valid_table_name(col_name) {
+        return 1;
+    }
+    let alter = format!("ALTER TABLE \"{col_name}\" ADD COLUMN IF NOT EXISTS token_version integer NOT NULL DEFAULT 1");
+    let _ = sqlx::query(&alter).execute(pool).await;
+    let sql = format!("SELECT COALESCE(token_version, 1) AS tv FROM \"{col_name}\" WHERE id = $1");
+    sqlx::query(&sql)
+        .bind(id)
+        .fetch_optional(pool)
+        .await
+        .ok()
+        .flatten()
+        .map(|r| r.get::<i32, _>("tv"))
+        .unwrap_or(1)
+}
+
+pub async fn bump_record_token_version(pool: &PgPool, col_name: &str, id: Uuid) -> Result<(), String> {
+    if !is_valid_table_name(col_name) {
+        return Err("Invalid collection name".to_string());
+    }
+    let alter = format!("ALTER TABLE \"{col_name}\" ADD COLUMN IF NOT EXISTS token_version integer NOT NULL DEFAULT 1");
+    let _ = sqlx::query(&alter).execute(pool).await;
+    let sql = format!("UPDATE \"{col_name}\" SET token_version = COALESCE(token_version, 1) + 1, updated = now() WHERE id = $1");
+    sqlx::query(&sql)
+        .bind(id)
+        .execute(pool)
+        .await
+        .map_err(|e| e.to_string())?;
+    Ok(())
+}
+
+pub async fn list_oauth_providers(
+    pool: &PgPool,
+    collection_name: Option<&str>,
+) -> Result<Vec<crate::models::OAuthProviderConfig>, sqlx::Error> {
+    let rows = if let Some(col) = collection_name {
+        sqlx::query(
+            "SELECT id, collection_name, provider, enabled, client_id, (client_secret <> '') AS has_secret, auth_url, token_url, user_info_url, scopes FROM _pgpocket_oauth_providers WHERE collection_name = $1 ORDER BY provider ASC",
+        )
+        .bind(col)
+        .fetch_all(pool)
+        .await?
+    } else {
+        sqlx::query(
+            "SELECT id, collection_name, provider, enabled, client_id, (client_secret <> '') AS has_secret, auth_url, token_url, user_info_url, scopes FROM _pgpocket_oauth_providers ORDER BY collection_name ASC, provider ASC",
+        )
+        .fetch_all(pool)
+        .await?
+    };
+
+    Ok(rows
+        .into_iter()
+        .map(|r| crate::models::OAuthProviderConfig {
+            id: Some(r.get("id")),
+            collection_name: r.get("collection_name"),
+            provider: r.get("provider"),
+            enabled: r.get("enabled"),
+            client_id: r.get("client_id"),
+            client_secret: String::new(),
+            has_secret: r.get("has_secret"),
+            auth_url: r.get("auth_url"),
+            token_url: r.get("token_url"),
+            user_info_url: r.get("user_info_url"),
+            scopes: r.get("scopes"),
+        })
+        .collect())
+}
+
+pub async fn get_oauth_provider_secret(
+    pool: &PgPool,
+    collection_name: &str,
+    provider: &str,
+) -> Result<Option<crate::models::OAuthProviderConfig>, sqlx::Error> {
+    let row = sqlx::query(
+        "SELECT id, collection_name, provider, enabled, client_id, client_secret, auth_url, token_url, user_info_url, scopes FROM _pgpocket_oauth_providers WHERE collection_name = $1 AND provider = $2",
+    )
+    .bind(collection_name)
+    .bind(provider.trim().to_lowercase())
+    .fetch_optional(pool)
+    .await?;
+
+    Ok(row.map(|r| {
+        let secret: String = r.get("client_secret");
+        let has_secret = !secret.is_empty();
+        crate::models::OAuthProviderConfig {
+            id: Some(r.get("id")),
+            collection_name: r.get("collection_name"),
+            provider: r.get("provider"),
+            enabled: r.get("enabled"),
+            client_id: r.get("client_id"),
+            client_secret: secret,
+            has_secret,
+            auth_url: r.get("auth_url"),
+            token_url: r.get("token_url"),
+            user_info_url: r.get("user_info_url"),
+            scopes: r.get("scopes"),
+        }
+    }))
+}
+
+pub async fn upsert_oauth_provider(
+    pool: &PgPool,
+    cfg: crate::models::OAuthProviderConfig,
+) -> Result<crate::models::OAuthProviderConfig, String> {
+    let col = cfg.collection_name.trim().to_string();
+    let prov = cfg.provider.trim().to_lowercase();
+    if col.is_empty() || prov.is_empty() {
+        return Err("collection_name and provider are required".to_string());
+    }
+    let row = sqlx::query(
+        r#"
+        INSERT INTO _pgpocket_oauth_providers (collection_name, provider, enabled, client_id, client_secret, auth_url, token_url, user_info_url, scopes)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+        ON CONFLICT (collection_name, provider) DO UPDATE
+        SET enabled = EXCLUDED.enabled,
+            client_id = EXCLUDED.client_id,
+            client_secret = CASE WHEN EXCLUDED.client_secret <> '' THEN EXCLUDED.client_secret ELSE _pgpocket_oauth_providers.client_secret END,
+            auth_url = EXCLUDED.auth_url,
+            token_url = EXCLUDED.token_url,
+            user_info_url = EXCLUDED.user_info_url,
+            scopes = EXCLUDED.scopes,
+            updated = now()
+        RETURNING id, collection_name, provider, enabled, client_id, (client_secret <> '') AS has_secret, auth_url, token_url, user_info_url, scopes
+        "#,
+    )
+    .bind(&col)
+    .bind(&prov)
+    .bind(cfg.enabled)
+    .bind(cfg.client_id.trim())
+    .bind(cfg.client_secret.trim())
+    .bind(cfg.auth_url.trim())
+    .bind(cfg.token_url.trim())
+    .bind(cfg.user_info_url.trim())
+    .bind(cfg.scopes.trim())
+    .fetch_one(pool)
+    .await
+    .map_err(|e| format!("Failed saving OAuth provider: {e}"))?;
+
+    Ok(crate::models::OAuthProviderConfig {
+        id: Some(row.get("id")),
+        collection_name: row.get("collection_name"),
+        provider: row.get("provider"),
+        enabled: row.get("enabled"),
+        client_id: row.get("client_id"),
+        client_secret: String::new(),
+        has_secret: row.get("has_secret"),
+        auth_url: row.get("auth_url"),
+        token_url: row.get("token_url"),
+        user_info_url: row.get("user_info_url"),
+        scopes: row.get("scopes"),
+    })
+}
+
+pub async fn delete_oauth_provider(pool: &PgPool, id: Uuid) -> Result<bool, sqlx::Error> {
+    let res = sqlx::query("DELETE FROM _pgpocket_oauth_providers WHERE id = $1")
+        .bind(id)
+        .execute(pool)
+        .await?;
+    Ok(res.rows_affected() > 0)
+}
+
+pub async fn find_or_create_oauth_record(
+    pool: &PgPool,
+    col: &Collection,
+    provider: &str,
+    provider_id: &str,
+    email: &str,
+    display_name: Option<&str>,
+) -> Result<(Uuid, String, Value), String> {
+    if col.collection_type != "auth" || !is_valid_table_name(&col.name) {
+        return Err("Target collection is not an auth collection".to_string());
+    }
+    let clean_prov = provider.trim().to_lowercase();
+    let clean_email = email.trim().to_lowercase();
+    if clean_email.is_empty() {
+        return Err("OAuth provider did not return an email address".to_string());
+    }
+
+    // 1. Check _pgpocket_external_auths first
+    let linked = sqlx::query(
+        "SELECT record_id FROM _pgpocket_external_auths WHERE collection_name = $1 AND provider = $2 AND provider_id = $3",
+    )
+    .bind(&col.name)
+    .bind(&clean_prov)
+    .bind(provider_id)
+    .fetch_optional(pool)
+    .await
+    .map_err(|e| e.to_string())?;
+
+    let mut record_id: Option<Uuid> = linked.map(|r| r.get("record_id"));
+
+    // 2. Fallback to matching email in the auth collection
+    if record_id.is_none() {
+        let find_sql = format!("SELECT id FROM \"{}\" WHERE lower(email) = $1 LIMIT 1", col.name);
+        if let Ok(Some(r)) = sqlx::query(&find_sql).bind(&clean_email).fetch_optional(pool).await {
+            record_id = Some(r.get("id"));
+        }
+    }
+
+    // 3. Create record if still not found
+    let final_id = if let Some(id) = record_id {
+        let upd = format!("UPDATE \"{}\" SET verified = true, updated = now() WHERE id = $1", col.name);
+        let _ = sqlx::query(&upd).bind(id).execute(pool).await;
+        id
+    } else {
+        let random_pw = format!("{}{}", Uuid::new_v4(), Uuid::new_v4());
+        let mut payload = Map::new();
+        payload.insert("email".to_string(), Value::String(clean_email.clone()));
+        payload.insert("password".to_string(), Value::String(random_pw));
+        payload.insert("verified".to_string(), Value::Bool(true));
+        if let Some(name) = display_name.map(str::trim).filter(|s| !s.is_empty()) {
+            if col.schema.iter().any(|f| f.name == "name") {
+                payload.insert("name".to_string(), Value::String(name.to_string()));
+            }
+        }
+        let created = insert_record(pool, col, payload).await?;
+        let id_str = created
+            .get("id")
+            .and_then(|v| v.as_str())
+            .ok_or_else(|| "Created OAuth user missing id".to_string())?;
+        Uuid::parse_str(id_str).map_err(|e| e.to_string())?
+    };
+
+    // 4. Link external auth
+    sqlx::query(
+        r#"
+        INSERT INTO _pgpocket_external_auths (collection_name, record_id, provider, provider_id)
+        VALUES ($1, $2, $3, $4)
+        ON CONFLICT (collection_name, provider, provider_id) DO UPDATE
+        SET record_id = EXCLUDED.record_id
+        "#,
+    )
+    .bind(&col.name)
+    .bind(final_id)
+    .bind(&clean_prov)
+    .bind(provider_id)
+    .execute(pool)
+    .await
+    .map_err(|e| e.to_string())?;
+
+    let rec = get_record(pool, col, final_id, None)
+        .await?
+        .ok_or_else(|| "OAuth record not found after link".to_string())?;
+    let rec_email = rec
+        .get("email")
+        .and_then(|v| v.as_str())
+        .unwrap_or(&clean_email)
+        .to_string();
+
+    Ok((final_id, rec_email, rec))
 }
 
 pub async fn execute_sql_console(pool: &PgPool, sql: &str) -> Result<SqlConsoleResult, String> {
@@ -1432,4 +1881,131 @@ pub async fn list_logs(pool: &PgPool, limit: i64) -> Result<Vec<ApiLogEntry>, sq
             created: r.get("created"),
         })
         .collect())
+}
+
+
+pub async fn list_cron_jobs(pool: &PgPool) -> Result<Vec<CronJob>, sqlx::Error> {
+    let rows = sqlx::query(
+        "SELECT id, expression, job_type, target, description, enabled, last_run, last_status FROM _pgpocket_crons ORDER BY created ASC, id ASC",
+    )
+    .fetch_all(pool)
+    .await?;
+
+    Ok(rows
+        .into_iter()
+        .map(|r| CronJob {
+            id: r.get("id"),
+            expression: r.get("expression"),
+            job_type: r.get("job_type"),
+            target: r.get("target"),
+            description: r.get("description"),
+            enabled: r.get("enabled"),
+            is_system: false,
+            last_run: r.get("last_run"),
+            last_status: r.get("last_status"),
+        })
+        .collect())
+}
+
+pub async fn get_cron_job(pool: &PgPool, id: &str) -> Result<Option<CronJob>, sqlx::Error> {
+    let row = sqlx::query(
+        "SELECT id, expression, job_type, target, description, enabled, last_run, last_status FROM _pgpocket_crons WHERE id = $1",
+    )
+    .bind(id)
+    .fetch_optional(pool)
+    .await?;
+
+    Ok(row.map(|r| CronJob {
+        id: r.get("id"),
+        expression: r.get("expression"),
+        job_type: r.get("job_type"),
+        target: r.get("target"),
+        description: r.get("description"),
+        enabled: r.get("enabled"),
+        is_system: false,
+        last_run: r.get("last_run"),
+        last_status: r.get("last_status"),
+    }))
+}
+
+pub async fn create_cron_job(pool: &PgPool, req: &UpsertCronJobRequest) -> Result<CronJob, String> {
+    let row = sqlx::query(
+        r#"
+        INSERT INTO _pgpocket_crons (id, expression, job_type, target, description, enabled)
+        VALUES ($1, $2, $3, $4, $5, $6)
+        RETURNING id, expression, job_type, target, description, enabled, last_run, last_status
+        "#,
+    )
+    .bind(req.id.trim())
+    .bind(req.expression.trim())
+    .bind(req.job_type.trim())
+    .bind(&req.target)
+    .bind(req.description.trim())
+    .bind(req.enabled)
+    .fetch_one(pool)
+    .await
+    .map_err(|e| format!("Failed to create cron job: {e}"))?;
+
+    Ok(CronJob {
+        id: row.get("id"),
+        expression: row.get("expression"),
+        job_type: row.get("job_type"),
+        target: row.get("target"),
+        description: row.get("description"),
+        enabled: row.get("enabled"),
+        is_system: false,
+        last_run: row.get("last_run"),
+        last_status: row.get("last_status"),
+    })
+}
+
+pub async fn update_cron_job(pool: &PgPool, id: &str, req: &UpsertCronJobRequest) -> Result<Option<CronJob>, String> {
+    let row = sqlx::query(
+        r#"
+        UPDATE _pgpocket_crons
+        SET expression = $1, job_type = $2, target = $3, description = $4, enabled = $5, updated = now()
+        WHERE id = $6
+        RETURNING id, expression, job_type, target, description, enabled, last_run, last_status
+        "#,
+    )
+    .bind(req.expression.trim())
+    .bind(req.job_type.trim())
+    .bind(&req.target)
+    .bind(req.description.trim())
+    .bind(req.enabled)
+    .bind(id)
+    .fetch_optional(pool)
+    .await
+    .map_err(|e| format!("Failed to update cron job: {e}"))?;
+
+    Ok(row.map(|r| CronJob {
+        id: r.get("id"),
+        expression: r.get("expression"),
+        job_type: r.get("job_type"),
+        target: r.get("target"),
+        description: r.get("description"),
+        enabled: r.get("enabled"),
+        is_system: false,
+        last_run: r.get("last_run"),
+        last_status: r.get("last_status"),
+    }))
+}
+
+pub async fn delete_cron_job(pool: &PgPool, id: &str) -> Result<bool, String> {
+    let res = sqlx::query("DELETE FROM _pgpocket_crons WHERE id = $1")
+        .bind(id)
+        .execute(pool)
+        .await
+        .map_err(|e| format!("Failed to delete cron job: {e}"))?;
+    Ok(res.rows_affected() > 0)
+}
+
+pub async fn record_cron_run(pool: &PgPool, id: &str, status_msg: &str) {
+    let _ = sqlx::query(
+        "UPDATE _pgpocket_crons SET last_run = now(), last_status = $1, updated = now() WHERE id = $2",
+    )
+    .bind(status_msg)
+    .bind(id)
+    .execute(pool)
+    .await;
 }

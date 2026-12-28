@@ -128,6 +128,7 @@ fn sign_s3_headers(
     method: &str,
     host: &str,
     canonical_uri: &str,
+    canonical_query: &str,
     payload: &[u8],
     settings: &AppSettings,
 ) -> Result<(String, String, String), String> {
@@ -152,8 +153,8 @@ fn sign_s3_headers(
     );
     let signed_headers = "host;x-amz-content-sha256;x-amz-date";
     let canonical_request = format!(
-        "{}\n{}\n\n{}\n{}\n{}",
-        method, canonical_uri, canonical_headers, signed_headers, payload_hash
+        "{}\n{}\n{}\n{}\n{}\n{}",
+        method, canonical_uri, canonical_query, canonical_headers, signed_headers, payload_hash
     );
 
     let credential_scope = format!("{}/{}/s3/aws4_request", date_stamp, region);
@@ -184,7 +185,7 @@ pub async fn s3_put_object(
     content_type: &str,
 ) -> Result<(), String> {
     let (url, host, uri) = s3_url_and_host(settings, object_key)?;
-    let (auth, amz_date, payload_hash) = sign_s3_headers("PUT", &host, &uri, &body, settings)?;
+    let (auth, amz_date, payload_hash) = sign_s3_headers("PUT", &host, &uri, "", &body, settings)?;
     let client = Client::new();
     let res = client
         .put(&url)
@@ -207,7 +208,7 @@ pub async fn s3_put_object(
 
 pub async fn s3_get_object(settings: &AppSettings, object_key: &str) -> Result<Option<Vec<u8>>, String> {
     let (url, host, uri) = s3_url_and_host(settings, object_key)?;
-    let (auth, amz_date, payload_hash) = sign_s3_headers("GET", &host, &uri, b"", settings)?;
+    let (auth, amz_date, payload_hash) = sign_s3_headers("GET", &host, &uri, "", b"", settings)?;
     let client = Client::new();
     let res = client
         .get(&url)
@@ -235,7 +236,7 @@ pub async fn s3_get_object(settings: &AppSettings, object_key: &str) -> Result<O
 
 pub async fn s3_delete_object(settings: &AppSettings, object_key: &str) -> Result<(), String> {
     let (url, host, uri) = s3_url_and_host(settings, object_key)?;
-    let (auth, amz_date, payload_hash) = sign_s3_headers("DELETE", &host, &uri, b"", settings)?;
+    let (auth, amz_date, payload_hash) = sign_s3_headers("DELETE", &host, &uri, "", b"", settings)?;
     let client = Client::new();
     let res = client
         .delete(&url)
@@ -252,6 +253,67 @@ pub async fn s3_delete_object(settings: &AppSettings, object_key: &str) -> Resul
         return Err(format!("S3 delete failed ({status}): {text}"));
     }
     Ok(())
+}
+
+fn extract_xml_tag(xml: &str, tag: &str) -> Option<String> {
+    let open = format!("<{tag}>");
+    let close = format!("</{tag}>");
+    let start = xml.find(&open)? + open.len();
+    let end = xml[start..].find(&close)? + start;
+    Some(xml[start..end].to_string())
+}
+
+pub async fn s3_list_objects(
+    settings: &AppSettings,
+    prefix: &str,
+) -> Result<Vec<(String, u64, String)>, String> {
+    let (base_url, host, uri) = s3_url_and_host(settings, "")?;
+    let clean_uri = uri.trim_end_matches('/').to_string();
+    let clean_url = base_url.trim_end_matches('/').to_string();
+    let encoded_prefix = prefix.replace('/', "%2F");
+    let canonical_query = format!("list-type=2&prefix={encoded_prefix}");
+    let full_url = format!("{clean_url}?{canonical_query}");
+    let (auth, amz_date, payload_hash) =
+        sign_s3_headers("GET", &host, &clean_uri, &canonical_query, b"", settings)?;
+
+    let client = Client::new();
+    let res = client
+        .get(&full_url)
+        .header("Host", &host)
+        .header("x-amz-date", &amz_date)
+        .header("x-amz-content-sha256", &payload_hash)
+        .header("Authorization", &auth)
+        .send()
+        .await
+        .map_err(|e| format!("S3 list request failed: {e}"))?;
+    if !res.status().is_success() {
+        let status = res.status();
+        let text = res.text().await.unwrap_or_default();
+        return Err(format!("S3 list failed ({status}): {text}"));
+    }
+    let body = res
+        .text()
+        .await
+        .map_err(|e| format!("Failed reading S3 list response: {e}"))?;
+
+    let mut out = Vec::new();
+    let mut rest = body.as_str();
+    while let Some(start) = rest.find("<Contents>") {
+        let after = &rest[start + "<Contents>".len()..];
+        let Some(end) = after.find("</Contents>") else {
+            break;
+        };
+        let block = &after[..end];
+        if let Some(key) = extract_xml_tag(block, "Key") {
+            let size = extract_xml_tag(block, "Size")
+                .and_then(|s| s.parse::<u64>().ok())
+                .unwrap_or(0);
+            let modified = extract_xml_tag(block, "LastModified").unwrap_or_default();
+            out.push((key, size, modified));
+        }
+        rest = &after[end + "</Contents>".len()..];
+    }
+    Ok(out)
 }
 
 #[cfg(test)]
@@ -303,7 +365,7 @@ mod tests {
         assert_eq!(uri, "/my-bucket/users/123/avatar.png");
 
         let (auth, amz_date, payload_hash) =
-            sign_s3_headers("PUT", &host, &uri, b"hello", &settings).unwrap();
+            sign_s3_headers("PUT", &host, &uri, "", b"hello", &settings).unwrap();
         assert!(auth.starts_with("AWS4-HMAC-SHA256 Credential=AKIAEXAMPLE/"));
         assert!(amz_date.ends_with('Z'));
         assert_eq!(payload_hash.len(), 64);
