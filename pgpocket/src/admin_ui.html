@@ -1089,7 +1089,7 @@
       token: localStorage.getItem('pgpocket_token') || '',
       admin: JSON.parse(localStorage.getItem('pgpocket_admin') || 'null'),
       hasAdmins: true,
-      version: '0.1.0',
+      version: '0.1.1',
       collections: [],
       collectionSearch: '',
       logSearch: '',
@@ -1418,7 +1418,7 @@
       try {
         const health = await api('/health');
         state.hasAdmins = health.hasAdmins;
-        state.version = health.version || state.version || '0.1.0';
+        state.version = health.version || state.version || '0.1.1';
         if (state.hasAdmins && state.token) {
           state.settings = await api('/settings').catch(() => state.settings);
           document.documentElement.style.setProperty('--accent', state.settings.accent_color || '#606E8C');

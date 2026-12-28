@@ -68,6 +68,10 @@ enum Commands {
         /// Serve src/admin_ui.html directly from disk on each request (local development only)
         #[arg(long, env = "PGPOCKET_DEV_UI", default_value_t = false)]
         dev_ui: bool,
+
+        /// Optional directory of static frontend assets (e.g. ./pg_public) served at / with SPA index.html fallback
+        #[arg(long, env = "PGPOCKET_PUBLIC_DIR")]
+        public_dir: Option<PathBuf>,
     },
 
     /// Create or update an admin superuser account
@@ -186,8 +190,9 @@ async fn main() {
             admin_password,
             realtime_buffer,
             dev_ui,
+            public_dir,
         }) => {
-            run_server(http, database_url, data_dir, pg_port, jwt_secret, admin_email, admin_password, realtime_buffer, dev_ui).await;
+            run_server(http, database_url, data_dir, pg_port, jwt_secret, admin_email, admin_password, realtime_buffer, dev_ui, public_dir).await;
         }
 
         None => {
@@ -212,7 +217,12 @@ async fn main() {
                 std::env::var("PGPOCKET_DEV_UI").as_deref(),
                 Ok("1") | Ok("true") | Ok("TRUE") | Ok("yes")
             );
-            run_server(http, database_url, data_dir, pg_port, jwt_secret, admin_email, admin_password, realtime_buffer, dev_ui).await;
+            let public_dir = std::env::var("PGPOCKET_PUBLIC_DIR")
+                .ok()
+                .map(|s| s.trim().to_string())
+                .filter(|s| !s.is_empty())
+                .map(PathBuf::from);
+            run_server(http, database_url, data_dir, pg_port, jwt_secret, admin_email, admin_password, realtime_buffer, dev_ui, public_dir).await;
         }
     }
 }
@@ -254,6 +264,7 @@ async fn run_server(
     admin_password: Option<String>,
     realtime_buffer: usize,
     dev_ui: bool,
+    public_dir: Option<PathBuf>,
 ) {
     let jwt_secret = resolve_jwt_secret(jwt_secret, &data_dir);
     let (db_url, managed_pg) = resolve_database(database_url, &data_dir, pg_port);
@@ -322,6 +333,7 @@ async fn run_server(
         realtime_tx,
         instance_id,
         dev_ui,
+        public_dir: public_dir.clone(),
     });
 
     let app = build_router(state);
@@ -337,6 +349,9 @@ async fn run_server(
     println!("  Admin UI : http://{http}/_/");
     if dev_ui {
         println!("  Dev UI   : serving src/admin_ui.html directly from disk");
+    }
+    if let Some(dir) = &public_dir {
+        println!("  Public   : serving {} (SPA fallback)", dir.display());
     }
     if managed_pg.is_some() {
         println!("  Postgres : embedded on 127.0.0.1:{pg_port} ({})", data_dir.display());

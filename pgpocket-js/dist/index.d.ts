@@ -72,6 +72,9 @@ declare class RecordService<T = Record<string, any>> {
     constructor(client: PgPocket, name: string);
     private get base();
     getList(page?: number, perPage?: number, opts?: ListOptions): Promise<ListResult<T>>;
+    getFullList(opts?: ListOptions & {
+        batchSize?: number;
+    }): Promise<T[]>;
     getOne(id: string, opts?: {
         expand?: string;
     }): Promise<T>;
