@@ -45,6 +45,7 @@ pub struct AppState {
     pub realtime_tx: broadcast::Sender<RealtimeEvent>,
     pub instance_id: Uuid,
     pub dev_ui: bool,
+    pub public_dir: Option<PathBuf>,
 }
 
 fn emit_realtime(state: &AppState, action: &str, collection: &str, record: Value) {
@@ -193,16 +194,80 @@ pub fn build_router(state: Arc<AppState>) -> Router {
             log_requests_middleware,
         ));
 
-    Router::new()
-        .route("/", get(|| async { Redirect::temporary("/_/") }))
+    let has_public_dir = state.public_dir.is_some();
+    let mut router = Router::new()
         .route("/_/", get(admin_ui_handler))
         .route("/_", get(|| async { Redirect::temporary("/_/") }))
         .route("/_/fonts/noto-sans.woff2", get(noto_font_handler))
         .route("/_/logo.svg", get(logo_svg_handler))
-        .nest("/api", api_routes)
+        .nest("/api", api_routes);
+
+    if has_public_dir {
+        router = router
+            .route("/", get(public_spa_handler))
+            .fallback(public_spa_handler);
+    } else {
+        router = router.route("/", get(|| async { Redirect::temporary("/_/") }));
+    }
+
+    router
         .layer(middleware::from_fn(security_headers_middleware))
         .layer(CorsLayer::permissive())
         .with_state(state)
+}
+
+fn content_type_for_path(path: &std::path::Path) -> &'static str {
+    match path.extension().and_then(|e| e.to_str()).unwrap_or("").to_ascii_lowercase().as_str() {
+        "html" | "htm" => "text/html; charset=utf-8",
+        "js" | "mjs" => "application/javascript; charset=utf-8",
+        "css" => "text/css; charset=utf-8",
+        "json" | "map" => "application/json; charset=utf-8",
+        "svg" => "image/svg+xml",
+        "png" => "image/png",
+        "jpg" | "jpeg" => "image/jpeg",
+        "gif" => "image/gif",
+        "webp" => "image/webp",
+        "ico" => "image/x-icon",
+        "woff" => "font/woff",
+        "woff2" => "font/woff2",
+        "ttf" => "font/ttf",
+        "txt" => "text/plain; charset=utf-8",
+        "wasm" => "application/wasm",
+        _ => "application/octet-stream",
+    }
+}
+
+async fn public_spa_handler(State(state): State<Arc<AppState>>, req: Request) -> Response {
+    let Some(base_dir) = state.public_dir.as_ref() else {
+        return StatusCode::NOT_FOUND.into_response();
+    };
+    let raw_path = req.uri().path().trim_start_matches('/');
+    let mut rel = PathBuf::new();
+    for seg in raw_path.split('/') {
+        if seg.is_empty() || seg == "." {
+            continue;
+        }
+        if seg == ".." || seg.contains('\\') {
+            return StatusCode::BAD_REQUEST.into_response();
+        }
+        rel.push(seg);
+    }
+
+    let mut target = base_dir.join(&rel);
+    if target.is_dir() {
+        target = target.join("index.html");
+    }
+    if !target.is_file() {
+        target = base_dir.join("index.html");
+    }
+
+    match tokio::fs::read(&target).await {
+        Ok(bytes) => {
+            let ct = content_type_for_path(&target);
+            ([(header::CONTENT_TYPE, ct)], bytes).into_response()
+        }
+        Err(_) => StatusCode::NOT_FOUND.into_response(),
+    }
 }
 
 async fn security_headers_middleware(req: Request, next: Next) -> Response {

@@ -19,14 +19,23 @@ $pkg = Get-Content $pkgPath -Raw
 $pkg = [regex]::Replace($pkg, '(?m)^(\s*"version"\s*:\s*)"[^"]+"', "`${1}`"$Version`"", 1)
 Set-Content -Path $pkgPath -Value $pkg -NoNewline
 
-# 3. pgpocket/homepage/*.html
-foreach ($page in @('index.html', 'docs.html', 'branding.html')) {
-    $htmlPath = Join-Path $root "pgpocket\homepage\$page"
-    if (Test-Path $htmlPath) {
-        $html = Get-Content $htmlPath -Raw
-        $html = [regex]::Replace($html, '<span class="brand-version">v[^<]+</span>', "<span class=`"brand-version`">v$Version</span>")
-        Set-Content -Path $htmlPath -Value $html -NoNewline
+# 3. pgpocket/homepage/*.html and pgpocket/homepage/docs/*.html
+$htmlFiles = @(Get-ChildItem (Join-Path $root 'pgpocket\homepage\*.html') -ErrorAction SilentlyContinue) + @(Get-ChildItem (Join-Path $root 'pgpocket\homepage\docs\*.html') -ErrorAction SilentlyContinue)
+foreach ($f in $htmlFiles) {
+    $html = Get-Content $f.FullName -Raw
+    $updated = [regex]::Replace($html, '<span class="brand-version">v[^<]+</span>', "<span class=`"brand-version`">v$Version</span>")
+    if ($updated -ne $html) {
+        Set-Content -Path $f.FullName -Value $updated -NoNewline
     }
 }
 
-Write-Output "Unified version updated to v$Version across Cargo.toml, pgpocket-js/package.json, and homepage/*.html."
+# 4. pgpocket/src/admin_ui.html fallback version
+$adminUiPath = Join-Path $root 'pgpocket\src\admin_ui.html'
+if (Test-Path $adminUiPath) {
+    $ui = Get-Content $adminUiPath -Raw
+    $ui = [regex]::Replace($ui, "version:\s*'[^']+'", "version: '$Version'", 1)
+    $ui = [regex]::Replace($ui, "state\.version \|\| '[^']+'", "state.version || '$Version'")
+    Set-Content -Path $adminUiPath -Value $ui -NoNewline
+}
+
+Write-Output "Unified version updated to v$Version across Cargo.toml, pgpocket-js/package.json, homepage/*.html, homepage/docs/*.html, and admin_ui.html."

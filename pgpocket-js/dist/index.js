@@ -158,6 +158,18 @@ var RecordService = class {
     if (opts.expand) qs.set("expand", opts.expand);
     return this.client.send(`${this.base}/records?${qs.toString()}`);
   }
+  async getFullList(opts = {}) {
+    const batchSize = Math.max(1, Math.min(500, opts.batchSize ?? 500));
+    const items = [];
+    let page = 1;
+    while (true) {
+      const res = await this.getList(page, batchSize, opts);
+      items.push(...res.items);
+      if (page >= res.totalPages || res.items.length === 0) break;
+      page += 1;
+    }
+    return items;
+  }
   getOne(id, opts = {}) {
     const qs = opts.expand ? `?expand=${encodeURIComponent(opts.expand)}` : "";
     return this.client.send(`${this.base}/records/${encodeURIComponent(id)}${qs}`);

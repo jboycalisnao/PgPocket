@@ -22,7 +22,7 @@
       <a href="../index.html" class="brand">
         <img src="../assets/logo.svg" alt="PgPocket logo" />
         <span>PgPocket</span>
-        <span class="brand-version">v0.1.0</span>
+        <span class="brand-version">v0.1.1</span>
       </a>
       <div class="docs-search-wrap" id="docsSearchWrap"></div>
       <nav class="nav-links" aria-label="Primary navigation">
@@ -137,16 +137,18 @@
       <p>PgPocket — Open-source under the MIT License.</p>
     </div>
   </footer>
-
   <script>
     document.getElementById('copyFullDocsBtn')?.addEventListener('click', async () => {
       try {
-        const res = await fetch('../llms-full.txt');
-        const text = await res.text();
-        await navigator.clipboard.writeText(text);
+        const promptText = [
+          'Use PgPocket as the PostgreSQL backend (SDK: `npm install pgpocket`).',
+          'Read the complete spec at: https://pgpocket.jboy.dev/llms-full.txt',
+          'Always enforce `@request.auth` collection API rules on private data, store binary files via `/api/files/{collection}/{record_id}/{filename}`, and never commit `.jwt_secret`, `.env`, or `pg_data/`.'
+        ].join('\n');
+        await navigator.clipboard.writeText(promptText);
         const label = document.getElementById('copyFullDocsLabel');
         if (label) {
-          label.textContent = 'Copied llms-full.txt!';
+          label.textContent = 'Copied Agent Prompt!';
           setTimeout(() => { label.textContent = 'Copy Markdown for Agents'; }, 2000);
         }
       } catch {}

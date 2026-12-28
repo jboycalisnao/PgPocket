@@ -221,6 +221,19 @@ export class RecordService<T = Record<string, any>> {
     return this.client.send<ListResult<T>>(`${this.base}/records?${qs.toString()}`);
   }
 
+  async getFullList(opts: ListOptions & { batchSize?: number } = {}): Promise<T[]> {
+    const batchSize = Math.max(1, Math.min(500, opts.batchSize ?? 500));
+    const items: T[] = [];
+    let page = 1;
+    while (true) {
+      const res = await this.getList(page, batchSize, opts);
+      items.push(...res.items);
+      if (page >= res.totalPages || res.items.length === 0) break;
+      page += 1;
+    }
+    return items;
+  }
+
   getOne(id: string, opts: { expand?: string } = {}): Promise<T> {
     const qs = opts.expand ? `?expand=${encodeURIComponent(opts.expand)}` : '';
     return this.client.send<T>(`${this.base}/records/${encodeURIComponent(id)}${qs}`);

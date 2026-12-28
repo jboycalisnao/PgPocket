@@ -144,3 +144,12 @@ Every collection defines 5 rules: `list_rule`, `view_rule`, `create_rule`, `upda
   - `GET /api/crons`: list jobs with `id`, `expression`, `description`, `lastRun`.
   - `POST /api/crons/{id}`: run a cron job immediately on demand.
 - To add a custom cron job in Rust, add its match arm in `run_cron_job_by_id`, schedule trigger in `spawn_cron_scheduler`, and metadata entry in `list_crons_handler` (`src/routes.rs`), then rebuild.
+
+## Recent Updates (Admin UI, Logs, Auth & System Collections)
+- **Auth Login Alerts**: Auth collections support `login_alert: true` (requires SMTP configured in Settings -> Mail settings; sends alert emails on password and OAuth2 logins).
+- **Logs & Request Metadata**: `GET /api/logs` returns all recorded logs (optional `?limit=N`), excluding `/logs` and `/realtime` refreshes. Each log records `log_id` (15-char alphanumeric), `auth`, `referer`, `remote_ip`, `user_ip`, `user_agent`, `method`, `path`, `status`, `duration_ms`, and `created`.
+- **System Collections in Admin UI**: `_superusers` (`_pgpocket_admins`), `_authOrigins`, `_externalAuths` (`_pgpocket_external_auths`), `_mfas`, and `_otps`.
+
+## Static SPA Serving (`--public-dir`) & SDK `getFullList()`
+- Start PgPocket with `--public-dir ./pg_public` (or `PGPOCKET_PUBLIC_DIR=./pg_public`) to serve a built SPA (React, Vue, Svelte, etc.) at `/` with automatic `index.html` fallback for client-side routes, while `/api/*` and `/_/*` remain routed to PgPocket.
+- `pgpocket-js` provides `pg.collection('posts').getFullList({ sort, filter, search, expand, batchSize })` to automatically paginate and return all matching records.
