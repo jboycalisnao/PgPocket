@@ -22,15 +22,16 @@ jobs:
       - run: cargo check --all-targets
       - run: cargo test
 
-  cloud-check:
-    name: PgPocket Cloud (Node.js)
+  sdk-check:
+    name: PgPocket JS SDK (TypeScript)
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: pgpocket-cloud
+        working-directory: pgpocket-js
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - run: node --check index.js
+      - run: npm ci
+      - run: npm run build
