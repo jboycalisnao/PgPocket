@@ -2,6 +2,13 @@
 
 All notable changes to **PgPocket** and **`pgpocket-js`** are documented in this file.
 
+## [v0.1.2] — Early Access (Unified Release)
+
+### Added
+- **Static SPA Serving (`--public-dir` / `PGPOCKET_PUBLIC_DIR`)**: Serve built SPAs directly at `/` with `index.html` fallback alongside `/api/*` and `/_/*`.
+- **`getFullList()` in `pgpocket-js`**: Automatically paginates `getList()` across all pages.
+- **Release Workflow**: Made macOS builds non-blocking (`build-macos` with `continue-on-error: true`) so Windows and Linux releases publish reliably.
+
 ## [v0.1.1] — Early Access (Unified Release)
 
 ### Added
