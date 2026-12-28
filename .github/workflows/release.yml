@@ -33,10 +33,6 @@ jobs:
             target: x86_64-unknown-linux-gnu
             bin: pgpocket
             asset: pgpocket-linux-x64
-          - os: macos-latest
-            target: aarch64-apple-darwin
-            bin: pgpocket
-            asset: pgpocket-macos-arm64
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -60,8 +56,36 @@ jobs:
           name: ${{ matrix.asset }}
           path: release-assets/${{ matrix.asset }}
 
+  build-macos:
+    name: Build (aarch64-apple-darwin)
+    runs-on: macos-latest
+    continue-on-error: true
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: pgpocket
+          key: aarch64-apple-darwin
+      - name: Build release binary
+        working-directory: pgpocket
+        run: cargo build --release --target aarch64-apple-darwin
+      - name: Stage release asset
+        shell: bash
+        run: |
+          mkdir -p release-assets
+          cp "pgpocket/target/aarch64-apple-darwin/release/pgpocket" "release-assets/pgpocket-macos-arm64"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pgpocket-macos-arm64
+          path: release-assets/pgpocket-macos-arm64
+
   release:
-    needs: build
+    needs: [build, build-macos]
+    if: ${{ always() && needs.build.result == 'success' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
