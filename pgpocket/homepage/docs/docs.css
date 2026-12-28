@@ -236,3 +236,118 @@
     max-height: none;
   }
 }
+
+
+.docs-search-wrap {
+  position: relative;
+  flex: 1;
+  max-width: 420px;
+  min-width: 180px;
+  margin: 0 auto;
+}
+
+.docs-search-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg-subtle);
+}
+
+.docs-search-box:focus-within {
+  border-color: var(--accent);
+  background: var(--bg);
+}
+
+.docs-search-input {
+  width: 100%;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  outline: none;
+  font-size: 13.5px;
+  color: var(--text);
+  font-family: inherit;
+}
+
+.docs-search-input::placeholder {
+  color: var(--text-muted);
+}
+
+.docs-search-kbd {
+  font-size: 11px;
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 1px 5px;
+  background: var(--bg);
+  flex-shrink: 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.docs-search-results {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  z-index: 60;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  max-height: 360px;
+  overflow-y: auto;
+  display: none;
+}
+
+.docs-search-results.open {
+  display: block;
+}
+
+.docs-search-item {
+  display: block;
+  padding: 9px 11px;
+  text-decoration: none;
+  border-bottom: 1px solid var(--border);
+  color: var(--text);
+}
+
+.docs-search-item:last-child {
+  border-bottom: none;
+}
+
+.docs-search-item:hover,
+.docs-search-item.active {
+  background: var(--bg-subtle);
+}
+
+.docs-search-item-title {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.docs-search-item-group {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.docs-search-item-desc {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-top: 2px;
+  line-height: 1.4;
+}
+
+.docs-search-empty {
+  padding: 12px;
+  font-size: 13px;
+  color: var(--text-muted);
+  text-align: center;
+}

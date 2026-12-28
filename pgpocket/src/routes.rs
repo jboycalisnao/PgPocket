@@ -238,14 +238,81 @@ async fn log_requests_middleware(
 ) -> Response {
     let method = req.method().to_string();
     let path = req.uri().path().to_string();
+    let hdrs = req.headers();
+    let referer = hdrs
+        .get(header::REFERER)
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("")
+        .to_string();
+    let user_agent = hdrs
+        .get(header::USER_AGENT)
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("")
+        .to_string();
+    let remote_ip = req
+        .extensions()
+        .get::<axum::extract::ConnectInfo<std::net::SocketAddr>>()
+        .map(|ci| ci.0.ip().to_string())
+        .unwrap_or_else(|| "127.0.0.1".to_string());
+    let user_ip = hdrs
+        .get("cf-connecting-ip")
+        .or_else(|| hdrs.get("x-real-ip"))
+        .and_then(|v| v.to_str().ok())
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(ToString::to_string)
+        .or_else(|| {
+            hdrs.get("x-forwarded-for")
+                .and_then(|v| v.to_str().ok())
+                .and_then(|s| s.split(',').next())
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+                .map(ToString::to_string)
+        })
+        .unwrap_or_else(|| remote_ip.clone());
+    let auth = if hdrs
+        .get("x-api-key")
+        .and_then(|v| v.to_str().ok())
+        .map(|s| s.trim().starts_with("pgp_sk_"))
+        .unwrap_or(false)
+    {
+        "api_key".to_string()
+    } else {
+        let tok = hdrs
+            .get(header::AUTHORIZATION)
+            .and_then(|v| v.to_str().ok())
+            .and_then(|v| v.strip_prefix("Bearer "))
+            .map(str::trim)
+            .unwrap_or("");
+        if tok.starts_with("pgp_sk_") {
+            "api_key".to_string()
+        } else if let Ok(claims) = verify_jwt(tok, &state.jwt_secret) {
+            claims.role
+        } else {
+            String::new()
+        }
+    };
+
     let start = Instant::now();
     let res = next.run(req).await;
-    if path != "/api/logs" && path != "/api/realtime" {
+    if path != "/logs" && path != "/api/logs" && path != "/realtime" && path != "/api/realtime" {
         let elapsed = start.elapsed().as_millis() as i32;
         let status = res.status().as_u16() as i32;
         let pool = state.pool.clone();
         tokio::spawn(async move {
-            db::insert_log(&pool, &method, &path, status, elapsed).await;
+            db::insert_log(
+                &pool,
+                &method,
+                &path,
+                status,
+                elapsed,
+                &auth,
+                &referer,
+                &remote_ip,
+                &user_ip,
+                &user_agent,
+            )
+            .await;
         });
     }
     res
@@ -1506,14 +1573,20 @@ async fn delete_file_handler(
     }
 }
 
+#[derive(Debug, Deserialize, Default)]
+struct LogsQuery {
+    limit: Option<i64>,
+}
+
 async fn list_logs_handler(
     State(state): State<Arc<AppState>>,
     headers: HeaderMap,
+    Query(q): Query<LogsQuery>,
 ) -> impl IntoResponse {
     if let Err(err) = check_rule(&None, &headers, &state).await {
         return err.into_response();
     }
-    match db::list_logs(&state.pool, 100).await {
+    match db::list_logs(&state.pool, q.limit).await {
         Ok(logs) => Json(logs).into_response(),
         Err(e) => (
             StatusCode::INTERNAL_SERVER_ERROR,
