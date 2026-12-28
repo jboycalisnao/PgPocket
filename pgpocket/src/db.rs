@@ -203,6 +203,17 @@ pub async fn run_migrations(pool: &PgPool) -> Result<(), sqlx::Error> {
     .execute(pool)
     .await?;
 
+    for log_ddl in [
+        "ALTER TABLE _pgpocket_logs ADD COLUMN IF NOT EXISTS log_id text NOT NULL DEFAULT ''",
+        "ALTER TABLE _pgpocket_logs ADD COLUMN IF NOT EXISTS auth text NOT NULL DEFAULT ''",
+        "ALTER TABLE _pgpocket_logs ADD COLUMN IF NOT EXISTS referer text NOT NULL DEFAULT ''",
+        "ALTER TABLE _pgpocket_logs ADD COLUMN IF NOT EXISTS remote_ip text NOT NULL DEFAULT ''",
+        "ALTER TABLE _pgpocket_logs ADD COLUMN IF NOT EXISTS user_ip text NOT NULL DEFAULT ''",
+        "ALTER TABLE _pgpocket_logs ADD COLUMN IF NOT EXISTS user_agent text NOT NULL DEFAULT ''",
+    ] {
+        sqlx::query(log_ddl).execute(pool).await?;
+    }
+
     sqlx::query(
         r#"
         CREATE TABLE IF NOT EXISTS _pgpocket_crons (
@@ -1850,35 +1861,75 @@ pub async fn sync_public_tables_to_collections(pool: &PgPool) -> Result<(), sqlx
     Ok(())
 }
 
-pub async fn insert_log(pool: &PgPool, method: &str, path: &str, status: i32, duration_ms: i32) {
+pub async fn insert_log(
+    pool: &PgPool,
+    method: &str,
+    path: &str,
+    status: i32,
+    duration_ms: i32,
+    auth: &str,
+    referer: &str,
+    remote_ip: &str,
+    user_ip: &str,
+    user_agent: &str,
+) {
+    let log_id: String = Uuid::new_v4().simple().to_string().chars().take(15).collect();
     let _ = sqlx::query(
-        "INSERT INTO _pgpocket_logs (method, path, status, duration_ms) VALUES ($1, $2, $3, $4)",
+        "INSERT INTO _pgpocket_logs (log_id, method, path, status, duration_ms, auth, referer, remote_ip, user_ip, user_agent) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)",
     )
+    .bind(&log_id)
     .bind(method)
     .bind(path)
     .bind(status)
     .bind(duration_ms)
+    .bind(auth)
+    .bind(referer)
+    .bind(remote_ip)
+    .bind(user_ip)
+    .bind(user_agent)
     .execute(pool)
     .await;
 }
 
-pub async fn list_logs(pool: &PgPool, limit: i64) -> Result<Vec<ApiLogEntry>, sqlx::Error> {
-    let rows = sqlx::query(
-        "SELECT id, method, path, status, duration_ms, created FROM _pgpocket_logs ORDER BY id DESC LIMIT $1",
-    )
-    .bind(limit.clamp(1, 200))
-    .fetch_all(pool)
-    .await?;
+pub async fn list_logs(pool: &PgPool, limit: Option<i64>) -> Result<Vec<ApiLogEntry>, sqlx::Error> {
+    let rows = match limit {
+        Some(lim) => {
+            sqlx::query(
+                "SELECT id, log_id, method, path, status, duration_ms, auth, referer, remote_ip, user_ip, user_agent, created FROM _pgpocket_logs ORDER BY id DESC LIMIT $1",
+            )
+            .bind(lim.max(1))
+            .fetch_all(pool)
+            .await?
+        }
+        None => {
+            sqlx::query(
+                "SELECT id, log_id, method, path, status, duration_ms, auth, referer, remote_ip, user_ip, user_agent, created FROM _pgpocket_logs ORDER BY id DESC",
+            )
+            .fetch_all(pool)
+            .await?
+        }
+    };
 
     Ok(rows
         .into_iter()
-        .map(|r| ApiLogEntry {
-            id: r.get("id"),
-            method: r.get("method"),
-            path: r.get("path"),
-            status: r.get("status"),
-            duration_ms: r.get("duration_ms"),
-            created: r.get("created"),
+        .map(|r| {
+            let id: i64 = r.get("id");
+            let raw_lid: String = r.get("log_id");
+            let log_id = if raw_lid.is_empty() { id.to_string() } else { raw_lid };
+            ApiLogEntry {
+                id,
+                log_id,
+                method: r.get("method"),
+                path: r.get("path"),
+                status: r.get("status"),
+                duration_ms: r.get("duration_ms"),
+                auth: r.get("auth"),
+                referer: r.get("referer"),
+                remote_ip: r.get("remote_ip"),
+                user_ip: r.get("user_ip"),
+                user_agent: r.get("user_agent"),
+                created: r.get("created"),
+            }
         })
         .collect())
 }

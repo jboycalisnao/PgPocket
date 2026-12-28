@@ -157,10 +157,16 @@ pub struct RealtimeEvent {
 #[derive(Debug, Serialize)]
 pub struct ApiLogEntry {
     pub id: i64,
+    pub log_id: String,
     pub method: String,
     pub path: String,
     pub status: i32,
     pub duration_ms: i32,
+    pub auth: String,
+    pub referer: String,
+    pub remote_ip: String,
+    pub user_ip: String,
+    pub user_agent: String,
     pub created: DateTime<Utc>,
 }
 
