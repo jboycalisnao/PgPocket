@@ -12,10 +12,9 @@ pgpocket/pg_data/
 pgpocket/*.log
 
 # Node.js & PgPocket Cloud runtime state
-pgpocket-cloud/node_modules/
-pgpocket-cloud/cloud_data/
-local-test-app/node_modules/
-local-test-app/exam_pg_data/
+pgpocket-cloud/
+pgpocket-js/node_modules/
+local-test-app/
 
 # OS & editor files
 .DS_Store

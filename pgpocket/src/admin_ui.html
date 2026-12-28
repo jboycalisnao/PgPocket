@@ -438,6 +438,10 @@
       border-bottom: none;
       border-left: 1px solid var(--border-strong);
     }
+    .modal.modal-drawer.api-preview-drawer {
+      width: min(1040px, 96vw);
+      max-width: min(1040px, 96vw);
+    }
     .record-meta-bar {
       display: flex;
       flex-wrap: wrap;
@@ -493,6 +497,162 @@
       margin-top: 4px;
       font-size: 12px;
       color: #ef4444;
+    }
+    .api-drawer-shell {
+      display: flex;
+      height: 100%;
+      min-height: 0;
+    }
+    .api-drawer-nav {
+      width: 210px;
+      flex-shrink: 0;
+      border-right: 1px solid var(--border);
+      background: var(--surface-subtle);
+      padding: 14px 10px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .api-nav-divider {
+      height: 1px;
+      background: var(--border);
+      margin: 10px 6px;
+    }
+    .api-nav-btn {
+      width: 100%;
+      text-align: left;
+      padding: 8px 12px;
+      border-radius: 6px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .api-nav-btn:hover {
+      background: var(--surface);
+      color: var(--text);
+    }
+    .api-nav-btn.active {
+      background: var(--surface);
+      color: var(--text);
+      border-color: var(--border);
+      font-weight: 600;
+    }
+    .api-drawer-main {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+      padding: 20px 24px;
+      gap: 16px;
+    }
+    .api-tabs {
+      display: inline-flex;
+      gap: 2px;
+      border-bottom: 1px solid var(--border);
+      width: 100%;
+    }
+    .api-tab {
+      padding: 8px 14px;
+      border: 1px solid transparent;
+      border-bottom: none;
+      border-radius: 6px 6px 0 0;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .api-tab.active {
+      background: var(--surface-subtle);
+      color: var(--text);
+      border-color: var(--border);
+    }
+    .api-code-box {
+      position: relative;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 0 6px 6px 6px;
+      padding: 14px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12.5px;
+      line-height: 1.55;
+      color: var(--text);
+      overflow-x: auto;
+      margin: 0;
+    }
+    .api-endpoint-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 14px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 13px;
+    }
+    .api-endpoint-bar.is-get { background: rgba(59, 130, 246, 0.12); border-color: rgba(59, 130, 246, 0.45); }
+    .api-endpoint-bar.is-post { background: rgba(16, 185, 129, 0.12); border-color: rgba(16, 185, 129, 0.45); }
+    .api-endpoint-bar.is-patch { background: rgba(245, 158, 11, 0.12); border-color: rgba(245, 158, 11, 0.45); }
+    .api-endpoint-bar.is-delete { background: rgba(239, 68, 68, 0.12); border-color: rgba(239, 68, 68, 0.45); }
+    .api-method-badge {
+      padding: 3px 8px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: #ffffff;
+      flex-shrink: 0;
+    }
+    .api-method-badge.is-get { background: #2563eb; }
+    .api-method-badge.is-post { background: #059669; }
+    .api-method-badge.is-patch { background: #d97706; }
+    .api-method-badge.is-delete { background: #dc2626; }
+    .api-param-card {
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+    .api-param-card table { width: 100%; border-collapse: collapse; }
+    .api-param-card th, .api-param-card td {
+      padding: 9px 12px;
+      font-size: 13px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      vertical-align: top;
+    }
+    .api-param-card tr:last-child td { border-bottom: none; }
+    .api-param-card th {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      background: var(--surface-subtle);
+    }
+    .api-subtabs {
+      display: inline-flex;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      overflow: hidden;
+      background: var(--surface-subtle);
+      align-self: flex-start;
+    }
+    .api-subtab {
+      padding: 7px 14px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .api-subtab.active {
+      background: var(--surface);
+      color: var(--text);
     }
     .bool-seg {
       display: inline-grid;
@@ -806,17 +966,23 @@
     .cb-btn {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
+      gap: 8px;
       border: none;
       background: transparent;
       padding: 0;
+      margin: 0;
       cursor: pointer;
       color: var(--text);
       font-size: 13px;
+      line-height: 18px;
+      text-align: left;
     }
     .cb-box {
+      box-sizing: border-box;
       width: 16px;
       height: 16px;
+      min-width: 16px;
+      min-height: 16px;
       border-radius: 2px;
       border: 1px solid var(--border-strong);
       background: var(--surface);
@@ -824,10 +990,23 @@
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
+      line-height: 0;
+    }
+    .cb-box svg {
+      display: block;
     }
     .cb-box.checked {
       background: var(--accent, #606E8C);
       border-color: var(--accent, #606E8C);
+    }
+    @keyframes pgp-spin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .spin {
+      display: block;
+      animation: pgp-spin 0.75s linear infinite;
+      transform-origin: center;
     }
     .acc-list {
       border: 1px solid var(--border);
@@ -898,6 +1077,7 @@
       token: localStorage.getItem('pgpocket_token') || '',
       admin: JSON.parse(localStorage.getItem('pgpocket_admin') || 'null'),
       hasAdmins: true,
+      version: '0.1.0',
       collections: [],
       collectionSearch: '',
       activeTab: 'collections', // 'collections' | 'logs' | 'settings'
@@ -909,6 +1089,11 @@
       logs: [],
       admins: [],
       backups: [],
+      apiKeys: [],
+      newApiKeySecret: '',
+      oauthProviders: [],
+      oauthCollection: 'users',
+      oauthSelected: 'google',
       settingsSection: 'application', // 'application' | 'mail' | 'storage' | 'backups' | 'crons' | 'export' | 'import' | 'sql'
       settings: {
         app_name: 'PgPocket',
@@ -948,6 +1133,7 @@
         s3_region: '',
         s3_access_key: '',
         s3_secret_key: '',
+        backups_s3_enabled: false,
       },
       clientIpInfo: { ip: '127.0.0.1', header: 'N/A' },
       expandedAppAcc: null,
@@ -983,7 +1169,18 @@
       if (state.token) headers['Authorization'] = `Bearer ${state.token}`;
       const res = await fetch(`/api${path}`, { ...options, headers });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+      if (!res.ok) {
+        if (state.token && path !== '/admins/auth-with-password' && (res.status === 401 || (res.status === 403 && data.error === 'Only admins can perform this action'))) {
+          state.token = '';
+          state.admin = null;
+          state.modal = null;
+          localStorage.removeItem('pgpocket_token');
+          localStorage.removeItem('pgpocket_admin');
+          render();
+          throw new Error('Admin session expired or invalid. Please sign in again.');
+        }
+        throw new Error(data.error || `HTTP ${res.status}`);
+      }
       return data;
     }
 
@@ -1115,7 +1312,7 @@
           if (state.modal.record?.id) params.set('recordId', state.modal.record.id);
         } else if (state.modal.type === 'collection') {
           params.set('modal', state.modal.isEdit ? 'collection' : 'new-collection');
-        } else if (state.modal.type === 'api') {
+        } else if (state.modal.type === 'apiPreview') {
           params.set('modal', 'api');
         }
       }
@@ -1166,6 +1363,9 @@
           state.settings = await api('/settings').catch(() => state.settings);
           state.clientIpInfo = await api('/client-ip').catch(() => state.clientIpInfo);
           if (state.settingsSection === 'backups') state.backups = await api('/backups').catch(() => []);
+          if (state.settingsSection === 'apikeys') state.apiKeys = await api('/api-keys').catch(() => []);
+          if (state.settingsSection === 'oauth') state.oauthProviders = await api('/oauth-providers').catch(() => []);
+      if (state.settingsSection === 'crons') state.crons = await api('/crons').catch(() => []);
         }
         if (state.selectedSystemTable === '_pgpocket_admins') {
           state.admins = await api('/admins').catch(() => []);
@@ -1180,7 +1380,7 @@
         } else if (intent.modal === 'new-collection') {
           openCollectionModal(null);
         } else if (intent.modal === 'api') {
-          state.modal = { type: 'api' };
+          state.modal = { type: 'apiPreview', section: 'list', lang: 'js', respTab: 0, subIdx: 0 };
         }
       } finally {
         _restoringUrl = false;
@@ -1202,6 +1402,7 @@
       try {
         const health = await api('/health');
         state.hasAdmins = health.hasAdmins;
+        state.version = health.version || state.version || '0.1.0';
         if (state.hasAdmins && state.token) {
           state.settings = await api('/settings').catch(() => state.settings);
           document.documentElement.style.setProperty('--accent', state.settings.accent_color || '#606E8C');
@@ -1280,6 +1481,7 @@
       const root = document.getElementById('root');
       state._modalOpening = Boolean(state.modal) && !state._wasModalOpen;
       state._wasModalOpen = Boolean(state.modal);
+      const prevModalScroll = !state._modalOpening ? (document.querySelector('.modal-body')?.scrollTop || 0) : 0;
 
       if (!state.hasAdmins && !state.token) {
         root.innerHTML = `
@@ -1538,6 +1740,14 @@
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>
                     <span>Crons</span>
                   </button>
+                  <button class="nav-item ${state.settingsSection==='apikeys'?'active':''}" style="justify-content:flex-start;" onclick="switchSettingsSection('apikeys')">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
+                    <span>API keys</span>
+                  </button>
+                  <button class="nav-item ${state.settingsSection==='oauth'?'active':''}" style="justify-content:flex-start;" onclick="switchSettingsSection('oauth')">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                    <span>OAuth2 providers</span>
+                  </button>
 
                   <div class="nav-label" style="margin-top:12px;">Sync</div>
                   <button class="nav-item ${state.settingsSection==='export'?'active':''}" style="justify-content:flex-start;" onclick="switchSettingsSection('export')">
@@ -1560,14 +1770,36 @@
 
             <div class="main">
               <div class="content">${renderMain(activeCol)}</div>
-              <footer class="footer">
-                &copy; ${new Date().getFullYear()} PgPocket. Inspired by <a href="https://pocketbase.io" target="_blank" rel="noopener noreferrer" style="color:var(--accent); text-decoration:underline;">pocketbase.io</a>.
+              <footer class="footer" style="display:flex; justify-content:space-between; align-items:center; gap:12px;">
+                <span>&copy; ${new Date().getFullYear()} PgPocket. Inspired by <a href="https://pocketbase.io" target="_blank" rel="noopener noreferrer" style="color:var(--accent); text-decoration:underline;">pocketbase.io</a>.</span>
+                ${state.version ? `<span style="font-size:12px; color:var(--text-muted); font-weight:500;">v${esc(state.version)}</span>` : ''}
               </footer>
             </div>
           </div>
         </div>
         ${renderModal(activeCol)}
       `;
+      if (state.modal && prevModalScroll) {
+        const mb = document.querySelector('.modal-body');
+        if (mb) mb.scrollTop = prevModalScroll;
+      }
+    }
+
+    function renderColHeader(label, type) {
+      const icons = {
+        id: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></svg>`,
+        email: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>`,
+        bool: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="5" width="22" height="14" rx="7"/><circle cx="16" cy="12" r="3"/></svg>`,
+        number: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="9" x2="20" y2="9"/><line x1="4" y1="15" x2="20" y2="15"/><line x1="10" y1="3" x2="8" y2="21"/><line x1="16" y1="3" x2="14" y2="21"/></svg>`,
+        file: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>`,
+        relation: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>`,
+        url: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>`,
+        date: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>`,
+        json: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H7a2 2 0 0 0-2 2v5a2 2 0 0 1-2 2 2 2 0 0 1 2 2v5c0 1.1.9 2 2 2h1"/><path d="M16 21h1a2 2 0 0 0 2-2v-5c0-1.1.9-2 2-2a2 2 0 0 1-2-2V5a2 2 0 0 0-2-2h-1"/></svg>`,
+        text: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/></svg>`,
+      };
+      const svg = icons[type] || icons.text;
+      return `<span style="display:inline-flex; align-items:center; gap:6px; white-space:nowrap;"><span style="display:inline-flex; opacity:0.75;">${svg}</span><span>${esc(label)}</span></span>`;
     }
 
     function renderMain(activeCol) {
@@ -1767,6 +1999,8 @@
           storage: 'Files storage',
           backups: 'Backups',
           crons: 'Crons',
+          apikeys: 'API keys',
+          oauth: 'OAuth2 providers',
           export: 'Export collections',
           import: 'Import collections',
           sql: 'SQL console',
@@ -1808,7 +2042,7 @@
           </div>
           <div style="display:flex; gap:8px;">
             ${!state.settings.hide_controls && state.selectedIds.size > 0 ? `<button class="btn btn-danger" onclick="deleteSelected('${esc(activeCol.name)}')">Delete selected (${state.selectedIds.size})</button>` : ''}
-            <button class="btn" onclick="state.modal={type:'apiPreview'}; render()">&lt;/&gt; API preview</button>
+            <button class="btn" onclick="openApiPreviewModal()">&lt;/&gt; API preview</button>
             ${!state.settings.hide_controls && activeCol.collection_type !== 'view' ? `<button class="btn btn-primary" onclick="openRecordModal(null)">+ New record</button>` : ''}
           </div>
         </div>
@@ -1824,10 +2058,10 @@
             <thead>
               <tr>
                 ${activeCol.collection_type !== 'view' ? `<th style="width:36px;">${renderCheckbox((items.length > 0 && items.every((r) => state.selectedIds.has(r.id))), '', 'toggleSelectAll(!' + (items.length > 0 && items.every((r) => state.selectedIds.has(r.id))) + ')')}</th>` : ''}
-                <th>id</th>
-                ${activeCol.collection_type === 'auth' ? '<th>email</th><th>verified</th>' : ''}
-                ${activeCol.schema.map((f) => `<th>${esc(f.name)}</th>`).join('')}
-                ${activeCol.collection_type !== 'view' ? '<th>created</th>' : ''}
+                <th>${renderColHeader('id', 'id')}</th>
+                ${activeCol.collection_type === 'auth' ? `<th>${renderColHeader('email', 'email')}</th><th>${renderColHeader('verified', 'bool')}</th>` : ''}
+                ${activeCol.schema.map((f) => `<th>${renderColHeader(f.name, f.type)}</th>`).join('')}
+                ${activeCol.collection_type !== 'view' ? `<th>${renderColHeader('created', 'date')}</th><th>${renderColHeader('updated', 'date')}</th>` : ''}
               </tr>
             </thead>
             <tbody>
@@ -1841,7 +2075,7 @@
                   <td><span class="pill">${esc(String(row.id).slice(0, 8))}</span></td>
                   ${activeCol.collection_type === 'auth' ? `<td>${esc(row.email)}</td><td>${row.verified ? 'true' : 'false'}</td>` : ''}
                   ${activeCol.schema.map((f) => `<td>${esc(typeof row[f.name] === 'object' && row[f.name] !== null ? JSON.stringify(row[f.name]) : row[f.name])}</td>`).join('')}
-                  ${activeCol.collection_type !== 'view' ? `<td>${new Date(row.created).toLocaleString()}</td>` : ''}
+                  ${activeCol.collection_type !== 'view' ? `<td>${new Date(row.created).toLocaleString()}</td><td>${row.updated ? new Date(row.updated).toLocaleString() : ''}</td>` : ''}
                 </tr>
               `).join('') || `<tr><td colspan="12">No records found.</td></tr>`}
             </tbody>
@@ -1891,6 +2125,472 @@
       return state._modalOpening ? rawHtml.replace('modal-backdrop', 'modal-backdrop is-entering') : rawHtml;
     }
 
+    function openApiPreviewModal() {
+      state.modal = { type: 'apiPreview', section: 'list', lang: 'js', respTab: 0, subIdx: 0 };
+      syncUrlFromState(false);
+      render();
+    }
+
+    function buildSampleRecord(col) {
+      const rec = {
+        collectionId: col.id || 'collection_id',
+        collectionName: col.name,
+        id: '550e8400-e29b-41d4-a716-446655440000',
+      };
+      if (col.collection_type === 'auth') {
+        rec.email = 'user@example.com';
+        rec.verified = true;
+      }
+      (col.schema || []).forEach((f) => {
+        if (f.type === 'number') rec[f.name] = 123;
+        else if (f.type === 'bool') rec[f.name] = true;
+        else if (f.type === 'email') rec[f.name] = 'user@example.com';
+        else if (f.type === 'url') rec[f.name] = 'https://example.com';
+        else if (f.type === 'date') rec[f.name] = new Date().toISOString();
+        else if (f.type === 'json') rec[f.name] = { key: 'value' };
+        else if (f.type === 'relation') rec[f.name] = 'RECORD_ID';
+        else if (f.type === 'file') rec[f.name] = 'example_file.png';
+        else rec[f.name] = 'example text';
+      });
+      rec.created = new Date().toISOString();
+      rec.updated = new Date().toISOString();
+      return rec;
+    }
+
+    function buildSampleInputBody(col) {
+      const body = {};
+      if (col.collection_type === 'auth') {
+        body.email = 'user@example.com';
+        body.password = '1234567890';
+      }
+      (col.schema || []).forEach((f) => {
+        if (f.type === 'number') body[f.name] = 123;
+        else if (f.type === 'bool') body[f.name] = true;
+        else if (f.type === 'email') body[f.name] = 'user@example.com';
+        else if (f.type === 'url') body[f.name] = 'https://example.com';
+        else if (f.type === 'date') body[f.name] = new Date().toISOString();
+        else if (f.type === 'json') body[f.name] = { key: 'value' };
+        else if (f.type === 'relation') body[f.name] = 'RECORD_ID';
+        else if (f.type === 'file') body[f.name] = 'avatar.png';
+        else body[f.name] = 'test';
+      });
+      return body;
+    }
+
+    function renderApiPreviewDrawer(col) {
+      const m = state.modal;
+      const section = m.section || 'list';
+      const lang = m.lang || 'js';
+      const subIdx = m.subIdx || 0;
+      const respTab = m.respTab || 0;
+      const origin = location.origin;
+      const cName = col.name;
+      const sampleRec = buildSampleRecord(col);
+      const sampleBody = buildSampleInputBody(col);
+      const sampleBodyJson = JSON.stringify(sampleBody, null, 2);
+
+      const coreNav = [
+        { id: 'list', label: 'List/Search' },
+        { id: 'view', label: 'View' },
+        { id: 'create', label: 'Create' },
+        { id: 'update', label: 'Update' },
+        { id: 'delete', label: 'Delete' },
+        { id: 'realtime', label: 'Realtime' },
+        { id: 'batch', label: 'Batch' },
+      ];
+      const authNav = col.collection_type === 'auth' ? [
+        { id: 'authPassword', label: 'Auth with password' },
+        { id: 'authRefresh', label: 'Auth refresh' },
+        { id: 'verification', label: 'Verification' },
+        { id: 'passwordReset', label: 'Password reset' },
+        { id: 'emailChange', label: 'Email change' },
+      ] : [];
+
+      const ruleText = (r) => r === '' ? 'Public (no auth required)' : (r ? `Rule: ${r}` : 'Requires Admin Authorization header');
+
+      let spec = null;
+      if (section === 'list') {
+        spec = {
+          title: `List/Search (${cName})`,
+          desc: `Fetch a paginated ${cName} records list, supporting sorting and filtering.`,
+          method: 'GET',
+          path: `/api/collections/${cName}/records`,
+          authNote: ruleText(col.list_rule),
+          js: `import { PgPocket } from 'pgpocket';\n\nconst pg = new PgPocket('${origin}');\n\nconst resultList = await pg.collection('${cName}').getList(1, 30, {\n  sort: '-created',\n});`,
+          curl: `curl -X GET "${origin}/api/collections/${cName}/records?page=1&perPage=30&sort=-created" \\\n  -H "Authorization: Bearer YOUR_TOKEN"`,
+          queryParams: [
+            { name: 'page', type: 'Number', desc: 'The page (aka. offset) of the paginated list (default to 1).' },
+            { name: 'perPage', type: 'Number', desc: 'Specify the max returned records per page (default to 30).' },
+            { name: 'sort', type: 'String', desc: 'Specify the records order attribute(s). Add - / + for DESC / ASC, e.g. ?sort=-created,id.' },
+            { name: 'filter', type: 'String', desc: 'Filter records using PocketBase-style expressions or search text.' },
+            { name: 'expand', type: 'String', desc: 'Auto expand relation fields, e.g. ?expand=author,category.' },
+          ],
+          responses: [
+            { code: '200', body: JSON.stringify({ page: 1, perPage: 30, totalPages: 1, totalItems: 1, items: [sampleRec] }, null, 2) },
+            { code: '400', body: JSON.stringify({ error: 'Invalid filter or sort parameter.' }, null, 2) },
+            { code: '403', body: JSON.stringify({ error: 'You are not allowed to perform this request.' }, null, 2) },
+          ],
+        };
+      } else if (section === 'view') {
+        spec = {
+          title: `View (${cName})`,
+          desc: `Fetch a single ${cName} record.`,
+          method: 'GET',
+          path: `/api/collections/${cName}/records/:id`,
+          authNote: ruleText(col.view_rule),
+          js: `import { PgPocket } from 'pgpocket';\n\nconst pg = new PgPocket('${origin}');\n\nconst record = await pg.collection('${cName}').getOne('RECORD_ID', {\n  expand: 'relField',\n});`,
+          curl: `curl -X GET "${origin}/api/collections/${cName}/records/RECORD_ID?expand=relField" \\\n  -H "Authorization: Bearer YOUR_TOKEN"`,
+          pathParams: [{ name: 'id', type: 'String', desc: 'ID of the record to view.' }],
+          queryParams: [{ name: 'expand', type: 'String', desc: 'Auto expand record relations, e.g. ?expand=relField1,relField2.' }],
+          responses: [
+            { code: '200', body: JSON.stringify(sampleRec, null, 2) },
+            { code: '404', body: JSON.stringify({ error: 'Record not found.' }, null, 2) },
+          ],
+        };
+      } else if (section === 'create') {
+        spec = {
+          title: `Create (${cName})`,
+          desc: `Create a new ${cName} record.`,
+          method: 'POST',
+          path: `/api/collections/${cName}/records`,
+          authNote: ruleText(col.create_rule),
+          js: `import { PgPocket } from 'pgpocket';\n\nconst pg = new PgPocket('${origin}');\n\nconst record = await pg.collection('${cName}').create(${sampleBodyJson});`,
+          curl: `curl -X POST "${origin}/api/collections/${cName}/records" \\\n  -H "Content-Type: application/json" \\\n  -H "Authorization: Bearer YOUR_TOKEN" \\\n  -d '${JSON.stringify(sampleBody)}'`,
+          bodyParams: [
+            ...(col.collection_type === 'auth' ? [
+              { name: 'email (required)', type: 'String', desc: 'Auth email address.' },
+              { name: 'password (required)', type: 'String', desc: 'User password (hashed with Argon2id).' },
+            ] : []),
+            ...(col.schema || []).map((f) => ({
+              name: `${f.name}${f.required ? ' (required)' : ''}`,
+              type: f.type.charAt(0).toUpperCase() + f.type.slice(1),
+              desc: f.type === 'relation' ? `Target ${f.target_collection || 'record'} UUID.` : (f.type === 'file' ? 'Filename (upload bytes to /api/files/:col/:id/:filename).' : `Field value for ${f.name}.`),
+            })),
+          ],
+          responses: [
+            { code: '201', body: JSON.stringify(sampleRec, null, 2) },
+            { code: '400', body: JSON.stringify({ error: 'Validation failed or missing required field.' }, null, 2) },
+            { code: '403', body: JSON.stringify({ error: 'Only authorized users can perform this action.' }, null, 2) },
+          ],
+        };
+      } else if (section === 'update') {
+        spec = {
+          title: `Update (${cName})`,
+          desc: `Update an existing ${cName} record by ID.`,
+          method: 'PATCH',
+          path: `/api/collections/${cName}/records/:id`,
+          authNote: ruleText(col.update_rule),
+          js: `import { PgPocket } from 'pgpocket';\n\nconst pg = new PgPocket('${origin}');\n\nconst record = await pg.collection('${cName}').update('RECORD_ID', ${sampleBodyJson});`,
+          curl: `curl -X PATCH "${origin}/api/collections/${cName}/records/RECORD_ID" \\\n  -H "Content-Type: application/json" \\\n  -H "Authorization: Bearer YOUR_TOKEN" \\\n  -d '${JSON.stringify(sampleBody)}'`,
+          pathParams: [{ name: 'id', type: 'String', desc: 'ID of the record to update.' }],
+          bodyParams: (col.schema || []).map((f) => ({
+            name: f.name,
+            type: f.type.charAt(0).toUpperCase() + f.type.slice(1),
+            desc: `Updated value for ${f.name}.`,
+          })),
+          responses: [
+            { code: '200', body: JSON.stringify(sampleRec, null, 2) },
+            { code: '400', body: JSON.stringify({ error: 'Invalid field value.' }, null, 2) },
+            { code: '404', body: JSON.stringify({ error: 'Record not found.' }, null, 2) },
+          ],
+        };
+      } else if (section === 'delete') {
+        spec = {
+          title: `Delete (${cName})`,
+          desc: `Delete a single ${cName} record by ID.`,
+          method: 'DELETE',
+          path: `/api/collections/${cName}/records/:id`,
+          authNote: ruleText(col.delete_rule),
+          js: `import { PgPocket } from 'pgpocket';\n\nconst pg = new PgPocket('${origin}');\n\nawait pg.collection('${cName}').delete('RECORD_ID');`,
+          curl: `curl -X DELETE "${origin}/api/collections/${cName}/records/RECORD_ID" \\\n  -H "Authorization: Bearer YOUR_TOKEN"`,
+          pathParams: [{ name: 'id', type: 'String', desc: 'ID of the record to delete.' }],
+          responses: [
+            { code: '200', body: JSON.stringify({ deleted: true }, null, 2) },
+            { code: '403', body: JSON.stringify({ error: 'You are not allowed to delete this record.' }, null, 2) },
+            { code: '404', body: JSON.stringify({ error: 'Record not found.' }, null, 2) },
+          ],
+        };
+      } else if (section === 'realtime') {
+        spec = {
+          title: `Realtime (${cName})`,
+          desc: `Subscribe to real-time create, update, and delete events via Server-Sent Events (SSE).`,
+          method: 'GET',
+          path: `/api/realtime?collections=${cName}`,
+          authNote: 'Supports optional ?collections=col1,col2 & Authorization / ?token=',
+          js: `import { PgPocket } from 'pgpocket';\n\nconst pg = new PgPocket('${origin}');\n\nconst unsubscribe = pg.subscribe('${cName}', (event) => {\n  console.log(event.action, event.collection, event.record);\n});`,
+          curl: `curl -N "${origin}/api/realtime?collections=${cName}"`,
+          queryParams: [
+            { name: 'collections', type: 'String', desc: 'Comma-separated collection names to filter SSE events.' },
+          ],
+          responses: [
+            { code: '200', body: JSON.stringify({ action: 'create', collection: cName, record: sampleRec }, null, 2) },
+          ],
+        };
+      } else if (section === 'batch') {
+        const batchSample = {
+          requests: [
+            { method: 'POST', url: `/api/collections/${cName}/records`, body: sampleBody },
+            { method: 'PATCH', url: `/api/collections/${cName}/records/RECORD_ID`, body: sampleBody },
+            { method: 'DELETE', url: `/api/collections/${cName}/records/RECORD_ID` },
+          ],
+        };
+        spec = {
+          title: `Batch (${cName})`,
+          desc: `Batch create, update, and delete of multiple records in a single request.`,
+          alertHtml: `
+            <div style="padding:12px 14px; border-radius:6px; border:1px solid rgba(217, 119, 6, 0.55); background:rgba(217, 119, 6, 0.14); font-size:13px; line-height:1.55; color:var(--text);">
+              <div style="font-weight:700; margin-bottom:4px;">
+                The batch Web API needs to be explicitly enabled and configured from
+                <a href="javascript:void(0)" onclick="closeModal(() => { state.settingsSection='application'; switchTab('settings'); })" style="color:inherit; text-decoration:underline;">App settings</a>.
+              </div>
+              <div style="opacity:0.9;">
+                Because this endpoint processes multiple requests in a single call, it could degrade the performance of your application if not used with proper care and configuration (use smaller max processing and body size limits, and avoid large payloads over slow networks).
+              </div>
+            </div>
+          `,
+          method: 'POST',
+          path: `/api/batch`,
+          authNote: state.settings.batch_enabled ? `Enabled (max ${state.settings.batch_max_requests} requests)` : 'Disabled in Application settings',
+          js: `import { PgPocket } from 'pgpocket';\n\nconst pg = new PgPocket('${origin}');\n\nconst results = await pg.batch(${JSON.stringify(batchSample.requests, null, 2)});`,
+          curl: `curl -X POST "${origin}/api/batch" \\\n  -H "Content-Type: application/json" \\\n  -H "Authorization: Bearer YOUR_TOKEN" \\\n  -d '${JSON.stringify(batchSample)}'`,
+          detailsHtml: `
+            <div style="font-size:13px; line-height:1.65; color:var(--text-muted); display:flex; flex-direction:column; gap:10px;">
+              <div>The request accepts 1 required <code>requests: Array&lt;Request&gt;</code> parameter that defines the list of batch requests to process.</div>
+              <div>Supported batch request actions:</div>
+              <ul style="margin:0; padding-left:20px; display:flex; flex-direction:column; gap:6px;">
+                <li>record create - <code>POST /api/collections/{collection}/records</code></li>
+                <li>record update - <code>PATCH /api/collections/{collection}/records/{id}</code></li>
+                <li>record delete - <code>DELETE /api/collections/{collection}/records/{id}</code></li>
+              </ul>
+              <div>Each batch <em>Request</em> element supports the following properties:</div>
+              <ul style="margin:0; padding-left:20px; display:flex; flex-direction:column; gap:6px;">
+                <li><code>url</code> <em>(target collection record path)</em></li>
+                <li><code>method</code> <em>(POST, PATCH, DELETE)</em></li>
+                <li><code>headers</code> <em>(custom per-request Authorization header is not supported; all batch requests share the top-level auth state)</em></li>
+                <li><code>body</code> <em>(JSON object payload for create and update actions)</em></li>
+              </ul>
+            </div>
+          `,
+          bodyParams: [
+            { name: 'requests (required)', type: 'Array<Request>', desc: 'Array of { method, url, body } actions (POST, PATCH, DELETE).' },
+          ],
+          responses: [
+            { code: '200', body: JSON.stringify([{ status: 201, body: sampleRec }], null, 2) },
+            { code: '400', body: JSON.stringify({ error: 'Batch Web API is disabled or exceeded max requests.' }, null, 2) },
+          ],
+        };
+      } else if (section === 'authPassword') {
+        spec = {
+          title: `Auth with password (${cName})`,
+          desc: `Authenticate a ${cName} record using email and password to receive a JWT token.`,
+          method: 'POST',
+          path: `/api/collections/${cName}/auth-with-password`,
+          authNote: 'Public endpoint',
+          js: `import { PgPocket } from 'pgpocket';\n\nconst pg = new PgPocket('${origin}');\n\nconst authData = await pg.collection('${cName}').authWithPassword(\n  'user@example.com',\n  'YOUR_PASSWORD',\n);`,
+          curl: `curl -X POST "${origin}/api/collections/${cName}/auth-with-password" \\\n  -H "Content-Type: application/json" \\\n  -d '{"identity":"user@example.com","password":"YOUR_PASSWORD"}'`,
+          bodyParams: [
+            { name: 'identity (required)', type: 'String', desc: 'The user email address.' },
+            { name: 'password (required)', type: 'String', desc: 'The user password.' },
+          ],
+          responses: [
+            { code: '200', body: JSON.stringify({ token: 'eyJhbGciOiJIUzI1NiIs...', record: sampleRec }, null, 2) },
+            { code: '400', body: JSON.stringify({ error: 'Failed to authenticate.' }, null, 2) },
+          ],
+        };
+      } else if (section === 'authRefresh') {
+        spec = {
+          title: `Auth refresh (${cName})`,
+          desc: `Returns a new auth token and fresh ${cName} record data for the authenticated user.`,
+          method: 'POST',
+          path: `/api/collections/${cName}/auth-refresh`,
+          authNote: 'Requires Authorization: Bearer TOKEN',
+          js: `import { PgPocket } from 'pgpocket';\n\nconst pg = new PgPocket('${origin}');\n\nconst authData = await pg.collection('${cName}').authRefresh();`,
+          curl: `curl -X POST "${origin}/api/collections/${cName}/auth-refresh" \\\n  -H "Authorization: Bearer YOUR_TOKEN"`,
+          responses: [
+            { code: '200', body: JSON.stringify({ token: 'eyJhbGciOiJIUzI1NiIs...', record: sampleRec }, null, 2) },
+            { code: '401', body: JSON.stringify({ error: 'The request requires valid record authorization token.' }, null, 2) },
+          ],
+        };
+      } else if (section === 'verification') {
+        const isConfirm = subIdx === 1;
+        spec = {
+          title: `Verification (${cName})`,
+          desc: `Send and confirm email verification for ${cName} records using configured SMTP settings.`,
+          subtabs: ['Request verification', 'Confirm verification'],
+          method: 'POST',
+          path: isConfirm ? `/api/collections/${cName}/confirm-verification` : `/api/collections/${cName}/request-verification`,
+          authNote: 'Public endpoint',
+          js: isConfirm
+            ? `import { PgPocket } from 'pgpocket';\n\nconst pg = new PgPocket('${origin}');\n\nawait pg.collection('${cName}').confirmVerification('VERIFICATION_TOKEN');`
+            : `import { PgPocket } from 'pgpocket';\n\nconst pg = new PgPocket('${origin}');\n\nawait pg.collection('${cName}').requestVerification('user@example.com');`,
+          curl: isConfirm
+            ? `curl -X POST "${origin}/api/collections/${cName}/confirm-verification" \\\n  -H "Content-Type: application/json" \\\n  -d '{"token":"VERIFICATION_TOKEN"}'`
+            : `curl -X POST "${origin}/api/collections/${cName}/request-verification" \\\n  -H "Content-Type: application/json" \\\n  -d '{"email":"user@example.com"}'`,
+          bodyParams: isConfirm
+            ? [{ name: 'token (required)', type: 'String', desc: 'The verification token sent to the user email.' }]
+            : [{ name: 'email (required)', type: 'String', desc: 'The email address to send the verification email to.' }],
+          responses: [
+            { code: '204', body: 'null' },
+            { code: '400', body: JSON.stringify({ error: 'Invalid or expired token.' }, null, 2) },
+          ],
+        };
+      } else if (section === 'passwordReset') {
+        const isConfirm = subIdx === 1;
+        spec = {
+          title: `Password reset (${cName})`,
+          desc: `Request and confirm a password reset for ${cName} records.`,
+          subtabs: ['Request password reset', 'Confirm password reset'],
+          method: 'POST',
+          path: isConfirm ? `/api/collections/${cName}/confirm-password-reset` : `/api/collections/${cName}/request-password-reset`,
+          authNote: 'Public endpoint',
+          js: isConfirm
+            ? `import { PgPocket } from 'pgpocket';\n\nconst pg = new PgPocket('${origin}');\n\nawait pg.collection('${cName}').confirmPasswordReset(\n  'RESET_TOKEN',\n  'NEW_PASSWORD',\n  'NEW_PASSWORD',\n);`
+            : `import { PgPocket } from 'pgpocket';\n\nconst pg = new PgPocket('${origin}');\n\nawait pg.collection('${cName}').requestPasswordReset('user@example.com');`,
+          curl: isConfirm
+            ? `curl -X POST "${origin}/api/collections/${cName}/confirm-password-reset" \\\n  -H "Content-Type: application/json" \\\n  -d '{"token":"RESET_TOKEN","password":"NEW_PASSWORD","passwordConfirm":"NEW_PASSWORD"}'`
+            : `curl -X POST "${origin}/api/collections/${cName}/request-password-reset" \\\n  -H "Content-Type: application/json" \\\n  -d '{"email":"user@example.com"}'`,
+          bodyParams: isConfirm
+            ? [
+                { name: 'token (required)', type: 'String', desc: 'The password reset token from the email.' },
+                { name: 'password (required)', type: 'String', desc: 'The new password.' },
+                { name: 'passwordConfirm (required)', type: 'String', desc: 'Must match password.' },
+              ]
+            : [{ name: 'email (required)', type: 'String', desc: 'The user email address to send the reset link to.' }],
+          responses: [
+            { code: '204', body: 'null' },
+            { code: '400', body: JSON.stringify({ error: 'Invalid or expired reset token.' }, null, 2) },
+          ],
+        };
+      } else if (section === 'emailChange') {
+        const isConfirm = subIdx === 1;
+        spec = {
+          title: `Email change (${cName})`,
+          desc: `Sends ${cName} email change request and confirms it with the user's current password.`,
+          subtabs: ['Request email change', 'Confirm email change'],
+          method: 'POST',
+          path: isConfirm ? `/api/collections/${cName}/confirm-email-change` : `/api/collections/${cName}/request-email-change`,
+          authNote: isConfirm ? 'Public endpoint (with token + password)' : 'Requires Authorization: Bearer TOKEN',
+          js: isConfirm
+            ? `import { PgPocket } from 'pgpocket';\n\nconst pg = new PgPocket('${origin}');\n\nawait pg.collection('${cName}').confirmEmailChange('EMAIL_CHANGE_TOKEN', 'YOUR_PASSWORD');`
+            : `import { PgPocket } from 'pgpocket';\n\nconst pg = new PgPocket('${origin}');\n\nawait pg.collection('${cName}').requestEmailChange('new@example.com');`,
+          curl: isConfirm
+            ? `curl -X POST "${origin}/api/collections/${cName}/confirm-email-change" \\\n  -H "Content-Type: application/json" \\\n  -d '{"token":"EMAIL_CHANGE_TOKEN","password":"YOUR_PASSWORD"}'`
+            : `curl -X POST "${origin}/api/collections/${cName}/request-email-change" \\\n  -H "Content-Type: application/json" \\\n  -H "Authorization: Bearer YOUR_TOKEN" \\\n  -d '{"newEmail":"new@example.com"}'`,
+          bodyParams: isConfirm
+            ? [
+                { name: 'token (required)', type: 'String', desc: 'The email change token sent to the new address.' },
+                { name: 'password (required)', type: 'String', desc: 'Current account password for confirmation.' },
+              ]
+            : [{ name: 'newEmail (required)', type: 'String', desc: 'The new email address to send the change email request.' }],
+          responses: [
+            { code: '204', body: 'null' },
+            { code: '400', body: JSON.stringify({ error: 'Invalid password or token.' }, null, 2) },
+            { code: '401', body: JSON.stringify({ error: 'Authentication required.' }, null, 2) },
+          ],
+        };
+      }
+
+      const methodCls = `is-${spec.method.toLowerCase()}`;
+      const codeSnippet = lang === 'curl' ? spec.curl : spec.js;
+      const safeRespIdx = Math.min(respTab, Math.max(0, (spec.responses || []).length - 1));
+      const activeResp = (spec.responses || [])[safeRespIdx] || { code: '200', body: '{}' };
+
+      const renderParamsSection = (heading, rows) => {
+        if (!rows || rows.length === 0) return '';
+        return `
+          <div class="api-param-card">
+            <table>
+              <thead><tr><th style="width:180px;">${heading}</th><th style="width:100px;">Type</th><th>Description</th></tr></thead>
+              <tbody>
+                ${rows.map((r) => `
+                  <tr>
+                    <td><code>${esc(r.name)}</code></td>
+                    <td><span class="pill">${esc(r.type)}</span></td>
+                    <td style="color:var(--text-muted);">${esc(r.desc)}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+      };
+
+      return `
+        <div class="modal-backdrop drawer-mode" onclick="if(event.target===this){closeModal();}">
+          <div class="modal modal-drawer api-preview-drawer" style="padding:0; overflow:hidden;">
+            <div class="api-drawer-shell">
+              <aside class="api-drawer-nav">
+                ${coreNav.map((item) => `
+                  <button type="button" class="api-nav-btn ${section===item.id?'active':''}" onclick="state.modal.section='${item.id}'; state.modal.subIdx=0; state.modal.respTab=0; render();">${esc(item.label)}</button>
+                `).join('')}
+                ${authNav.length > 0 ? `
+                  <div class="api-nav-divider"></div>
+                  ${authNav.map((item) => `
+                    <button type="button" class="api-nav-btn ${section===item.id?'active':''}" onclick="state.modal.section='${item.id}'; state.modal.subIdx=0; state.modal.respTab=0; render();">${esc(item.label)}</button>
+                  `).join('')}
+                ` : ''}
+              </aside>
+              <div class="api-drawer-main">
+                <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px;">
+                  <div>
+                    <h2 style="margin:0; font-size:18px;">${esc(spec.title)}</h2>
+                    <p style="margin:6px 0 0; font-size:13px; color:var(--text-muted);">${esc(spec.desc)}</p>
+                  </div>
+                  <button type="button" class="btn btn-sm" onclick="closeModal()" title="Close (Esc)">Close</button>
+                </div>
+
+                ${spec.alertHtml || ''}
+
+                <div>
+                  <div class="api-tabs">
+                    <button type="button" class="api-tab ${lang==='js'?'active':''}" onclick="state.modal.lang='js'; render();">JS SDK</button>
+                    <button type="button" class="api-tab ${lang==='curl'?'active':''}" onclick="state.modal.lang='curl'; render();">curl</button>
+                  </div>
+                  <div style="position:relative;">
+                    <pre class="api-code-box" id="apiPreviewCodeBox">${esc(codeSnippet)}</pre>
+                    <button type="button" class="btn btn-sm" style="position:absolute; top:8px; right:8px;" onclick="navigator.clipboard.writeText(document.getElementById('apiPreviewCodeBox').textContent); toast('Copied snippet');">Copy</button>
+                  </div>
+                </div>
+
+                ${spec.subtabs ? `
+                  <div class="api-subtabs">
+                    ${spec.subtabs.map((st, idx) => `
+                      <button type="button" class="api-subtab ${subIdx===idx?'active':''}" onclick="state.modal.subIdx=${idx}; state.modal.respTab=0; render();">${esc(st)}</button>
+                    `).join('')}
+                  </div>
+                ` : ''}
+
+                <div style="font-size:13px; font-weight:600; color:var(--text);">API details</div>
+                <div class="api-endpoint-bar ${methodCls}">
+                  <div style="display:flex; align-items:center; gap:10px; min-width:0;">
+                    <span class="api-method-badge ${methodCls}">${esc(spec.method)}</span>
+                    <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${esc(spec.path)}</span>
+                  </div>
+                  <span style="font-size:11.5px; color:var(--text-muted); font-family:inherit; white-space:nowrap;">${esc(spec.authNote)}</span>
+                </div>
+
+                ${spec.detailsHtml || ''}
+
+                ${renderParamsSection('Path params', spec.pathParams)}
+                ${renderParamsSection('?query params', spec.queryParams)}
+                ${renderParamsSection('Body params', spec.bodyParams)}
+
+                <div style="font-size:13px; font-weight:600; color:var(--text);">Example responses</div>
+                <div>
+                  <div class="api-tabs">
+                    ${(spec.responses || []).map((r, idx) => `
+                      <button type="button" class="api-tab ${safeRespIdx===idx?'active':''}" onclick="state.modal.respTab=${idx}; render();">${esc(r.code)}</button>
+                    `).join('')}
+                  </div>
+                  <pre class="api-code-box">${esc(activeResp.body)}</pre>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
     function renderModalInner(activeCol) {
 
       if (state.modal.type === 'sql_history') {
@@ -1920,6 +2620,63 @@
                       `).join('')}
                     </div>`
                 }
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      if (state.modal.type === 'cron') {
+        const m = state.modal;
+        const isEdit = Boolean(m.isEdit);
+        const jt = m.jobType || 'sql';
+        return `
+          <div class="modal-backdrop" onclick="if(event.target===this){closeModal();}">
+            <div class="modal" style="width:min(540px, 95vw);">
+              <div class="modal-header">
+                <h2>${isEdit ? `Edit cron job <code>${esc(m.id)}</code>` : 'New cron job'}</h2>
+                <button type="button" class="btn btn-sm" onclick="closeModal()">Close</button>
+              </div>
+              <div class="modal-body" style="display:flex; flex-direction:column; gap:12px;">
+                <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px;">
+                  <div class="field" style="margin:0;">
+                    <label class="label">Job ID <span style="color:#ef4444;">*</span></label>
+                    <input class="input input-mono" id="cronJobId" ${isEdit ? 'disabled' : ''} value="${esc(m.id)}" placeholder="e.g. cleanup_tokens" oninput="state.modal.id=this.value" />
+                  </div>
+                  <div class="field" style="margin:0;">
+                    <label class="label">Job Type</label>
+                    ${renderSearchableSelect('cronJobType', jt, ['sql', 'webhook'], 'Type...', 'onSelectCronType')}
+                  </div>
+                </div>
+                <div class="field" style="margin:0;">
+                  <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:4px;">
+                    <label class="label" style="margin:0;">Cron Expression (UTC) <span style="color:#ef4444;">*</span></label>
+                    <div style="display:flex; gap:4px; flex-wrap:wrap;">
+                      <button type="button" class="rule-preset-btn" onclick="state.modal.expression='*/15 * * * *'; render()">15m</button>
+                      <button type="button" class="rule-preset-btn" onclick="state.modal.expression='0 * * * *'; render()">Hourly</button>
+                      <button type="button" class="rule-preset-btn" onclick="state.modal.expression='0 0 * * *'; render()">Daily</button>
+                    </div>
+                  </div>
+                  <input class="input input-mono" id="cronJobExpr" value="${esc(m.expression)}" placeholder="0 * * * *" oninput="state.modal.expression=this.value" />
+                </div>
+                <div class="field" style="margin:0;">
+                  <label class="label">${jt === 'webhook' ? 'Webhook URL (POST by default, or prefix GET )' : 'PostgreSQL Statement / Query'} <span style="color:#ef4444;">*</span></label>
+                  ${jt === 'webhook'
+                    ? `<input class="input input-mono" id="cronJobTarget" value="${esc(m.target)}" placeholder="https://example.com/api/cron" oninput="state.modal.target=this.value" />`
+                    : `<textarea class="input input-mono" id="cronJobTarget" rows="4" placeholder="DELETE FROM temp_tokens WHERE expires_at < now();" oninput="state.modal.target=this.value">${esc(m.target)}</textarea>`
+                  }
+                </div>
+                <div class="field" style="margin:0;">
+                  <label class="label">Description</label>
+                  <input class="input" id="cronJobDesc" value="${esc(m.description)}" placeholder="Optional note..." oninput="state.modal.description=this.value" />
+                </div>
+                <div>
+                  ${renderCheckbox(Boolean(m.enabled), 'Enabled (run automatically on schedule)', 'state.modal.enabled=!state.modal.enabled; render()')}
+                </div>
+              </div>
+              <div class="modal-footer" style="display:flex; justify-content:flex-end; gap:8px;">
+                <button type="button" class="btn" onclick="closeModal()">Cancel</button>
+                <button type="button" class="btn btn-primary" onclick="saveCronModal()">${isEdit ? 'Save changes' : 'Create cron job'}</button>
               </div>
             </div>
           </div>
@@ -1997,6 +2754,7 @@
               <div class="drawer-tabs">
                 <button type="button" class="drawer-tab ${tab==='fields'?'active':''}" onclick="syncColDraft(); state.modal.colTab='fields'; render()">Fields</button>
                 <button type="button" class="drawer-tab ${tab==='rules'?'active':''}" onclick="syncColDraft(); state.modal.colTab='rules'; render()">API rules</button>
+                ${m.collection_type === 'auth' ? `<button type="button" class="drawer-tab ${tab==='options'?'active':''}" onclick="syncColDraft(); state.modal.colTab='options'; Promise.all([api('/oauth-providers?collection=' + encodeURIComponent('${esc(m.name)}')).then((list)=>{ state.oauthProviders=list; }).catch(()=>{}), api('/settings').then((s)=>{ state.settings=s; }).catch(()=>{})]).then(()=>render()); render()">Options</button>` : ''}
               </div>
 
               <div class="modal-body" style="flex:1;" oninput="handleRecordFieldInput(event)">
@@ -2092,7 +2850,7 @@
 
                     <button type="button" class="btn" style="width:100%; justify-content:center; margin-top:6px;" onclick="syncColDraft(); state.modal.fields.push({name:'',type:'text',required:false}); state.modal.expandedFieldIdx=state.modal.fields.length-1; render()">+ New field</button>
                   `}
-                ` : `
+                ` : tab === 'rules' ? `
                   <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:12px; font-size:12px; color:var(--text-muted);">
                     <span>All rules use <code>@request.auth</code> / <code>@request.body</code> syntax.</span>
                     <button type="button" class="btn btn-sm" style="height:26px;" onclick="state.modal.showAvailableFields=!state.modal.showAvailableFields; render()">
@@ -2117,11 +2875,184 @@
                       <input class="input input-mono" id="${r.id}" placeholder="null (admin only)" value="${m[r.key] === null || m[r.key] === undefined ? 'null' : esc(m[r.key])}" oninput="state.modal['${r.key}']=this.value==='null'?null:this.value; updateColSaveBtn();" />
                     </div>
                   `).join('')}
-                `}
+                ` : ''}
+
+                ${tab === 'options' && m.collection_type === 'auth' ? `
+                  ${(() => {
+                    const colOAuth = (state.oauthProviders || []).filter((p) => p.collection_name === m.name && p.enabled);
+                    const oauthOn = colOAuth.length > 0;
+                    const optAcc = m.optAcc || '';
+                    const smtpConfigured = Boolean((state.settings?.smtp_host || '').trim() && (state.settings?.sender_address || '').trim());
+                    const mailTemplates = [
+                      { id: 'tpl_verify', title: 'Default Verification email template', subject: 'Verify your account', body: 'Hello,\n\nVerify your email address using this token or link: {ACTION_URL}' },
+                      { id: 'tpl_reset', title: 'Default Password reset email template', subject: 'Reset your password', body: 'Hello,\n\nUse this token or link to reset your password: {ACTION_URL}' },
+                      { id: 'tpl_email', title: 'Default Confirm email change email template', subject: 'Confirm your email change', body: 'Hello,\n\nConfirm your new email address using this token or link: {ACTION_URL}' },
+                      { id: 'tpl_otp', title: 'Default OTP email template', subject: 'Your one-time password', body: 'Your one-time verification code is: {OTP}' },
+                      { id: 'tpl_alert', title: 'Default Login alert email template', subject: 'New login detected', body: 'A new login to your account was detected.' },
+                    ];
+                    return `
+                      <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; margin-bottom:12px;">
+                        <span style="font-size:13px; font-weight:600; color:var(--text); padding-top:2px;">Auth methods</span>
+                        <div style="display:flex; flex-direction:column; align-items:flex-end; gap:4px;">
+                          <label style="display:inline-flex; align-items:center; gap:8px; cursor:${smtpConfigured ? 'pointer' : 'not-allowed'}; font-size:12.5px; color:var(--text-muted);">
+                            <button type="button" class="toggle-btn ${smtpConfigured && m.login_alert ? 'on' : ''}" ${smtpConfigured ? '' : 'disabled style="opacity:0.45; cursor:not-allowed;" title="Configure SMTP first"'} onclick="${smtpConfigured ? 'state.modal.login_alert=!state.modal.login_alert; render(); updateColSaveBtn();' : "toast('Configure SMTP in Mail settings first.', 'error');"}"><span class="toggle-knob"></span></button>
+                            <span>Send email alert for new logins${smtpConfigured ? '' : ' (SMTP required)'}</span>
+                          </label>
+                          ${!smtpConfigured ? `<div style="font-size:11.5px; color:#f59e0b;">Configure SMTP first in <a href="#/settings/mail" onclick="event.preventDefault(); event.stopPropagation(); closeModal(() => switchSettingsSection('mail'));" style="color:var(--accent); text-decoration:underline; font-weight:600; cursor:pointer;">Mail settings</a></div>` : ''}
+                        </div>
+                      </div>
+
+                      <div class="acc-list" style="margin-bottom:20px;">
+                        <div class="acc-item">
+                          <button type="button" class="acc-head" onclick="state.modal.optAcc=state.modal.optAcc==='password'?'':'password'; render()">
+                            <span class="acc-left">
+                              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                              <span>Identity/Password</span>
+                            </span>
+                            <span class="acc-right">
+                              <span class="status-pill status-enabled">Enabled</span>
+                              <span>&#9662;</span>
+                            </span>
+                          </button>
+                          ${optAcc === 'password' ? `<div class="acc-body" style="font-size:12.5px; color:var(--text-muted);">Password authentication via <code>POST /api/collections/${esc(m.name)}/auth-with-password</code> using Argon2id hashing.</div>` : ''}
+                        </div>
+
+                        <div class="acc-item">
+                          <button type="button" class="acc-head" onclick="state.modal.optAcc=state.modal.optAcc==='oauth2'?'':'oauth2'; render()">
+                            <span class="acc-left">
+                              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                              <span>OAuth2</span>
+                            </span>
+                            <span class="acc-right">
+                              <span class="status-pill ${oauthOn ? 'status-enabled' : 'status-disabled'}">${oauthOn ? `Enabled (${colOAuth.length})` : 'Disabled'}</span>
+                              <span>&#9662;</span>
+                            </span>
+                          </button>
+                          ${optAcc === 'oauth2' ? `
+                            <div class="acc-body" style="display:flex; justify-content:space-between; align-items:center; gap:10px; font-size:12.5px; color:var(--text-muted);">
+                              <span>${oauthOn ? `Active providers: ${colOAuth.map((p) => esc(p.provider)).join(', ')}` : 'No OAuth2 providers enabled for this collection yet.'}</span>
+                              <button type="button" class="btn btn-sm" onclick="closeModal(() => { state.oauthCollection='${esc(m.name)}'; state.settingsSection='oauth'; switchTab('settings'); })">Configure OAuth2</button>
+                            </div>
+                          ` : ''}
+                        </div>
+
+                        <div class="acc-item">
+                          <button type="button" class="acc-head" onclick="state.modal.optAcc=state.modal.optAcc==='otp'?'':'otp'; render()">
+                            <span class="acc-left">
+                              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>
+                              <span>One-time password (OTP)</span>
+                            </span>
+                            <span class="acc-right">
+                              <span class="status-pill status-disabled">Disabled</span>
+                              <span>&#9662;</span>
+                            </span>
+                          </button>
+                          ${optAcc === 'otp' ? `<div class="acc-body" style="font-size:12.5px; color:var(--text-muted);">Configure SMTP in Mail settings to enable one-time password flows.</div>` : ''}
+                        </div>
+
+                        <div class="acc-item">
+                          <button type="button" class="acc-head" onclick="state.modal.optAcc=state.modal.optAcc==='mfa'?'':'mfa'; render()">
+                            <span class="acc-left">
+                              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
+                              <span>Multi-factor authentication (MFA)</span>
+                            </span>
+                            <span class="acc-right">
+                              <span class="status-pill status-disabled">Disabled</span>
+                              <span>&#9662;</span>
+                            </span>
+                          </button>
+                          ${optAcc === 'mfa' ? `<div class="acc-body" style="font-size:12.5px; color:var(--text-muted);">Multi-factor verification requires at least two enabled auth factors.</div>` : ''}
+                        </div>
+                      </div>
+
+                      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                        <span style="font-size:13px; font-weight:600; color:var(--text);">Mail templates</span>
+                        <button type="button" class="btn btn-sm" onclick="closeModal(() => { state.settingsSection='mail'; switchTab('settings'); })">Send test email</button>
+                      </div>
+
+                      <div class="acc-list">
+                        ${mailTemplates.map((tpl) => `
+                          <div class="acc-item">
+                            <button type="button" class="acc-head" onclick="state.modal.optAcc=state.modal.optAcc==='${tpl.id}'?'':'${tpl.id}'; render()">
+                              <span class="acc-left">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                                <span>${esc(tpl.title)}</span>
+                              </span>
+                              <span class="acc-right"><span>&#9662;</span></span>
+                            </button>
+                            ${optAcc === tpl.id ? `
+                              <div class="acc-body" style="display:flex; flex-direction:column; gap:8px;">
+                                <div class="field" style="margin:0;"><label class="label">Subject</label><input class="input" value="${esc(tpl.subject)}" readonly /></div>
+                                <div class="field" style="margin:0;"><label class="label">Body</label><textarea class="input input-mono" rows="3" readonly>${esc(tpl.body)}</textarea></div>
+                              </div>
+                            ` : ''}
+                          </div>
+                        `).join('')}
+                      </div>
+                    `;
+                  })()}
+                ` : ''}
               </div>
               <div class="modal-footer">
                 <button class="btn" onclick="closeModal()">Close</button>
                 <button class="btn btn-primary" id="saveCollectionBtn" ${isEdit && !isCollectionDirty() ? 'disabled' : ''} onclick="submitCollection()">${isEdit ? 'Save changes' : 'Create'}</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      if (state.modal.type === 'cron') {
+        const m = state.modal;
+        const isEdit = Boolean(m.isEdit);
+        const jt = m.jobType || 'sql';
+        return `
+          <div class="modal-backdrop" onclick="if(event.target===this){closeModal();}">
+            <div class="modal" style="width:min(540px, 95vw);">
+              <div class="modal-header">
+                <h2>${isEdit ? `Edit cron job <code>${esc(m.id)}</code>` : 'New cron job'}</h2>
+                <button type="button" class="btn btn-sm" onclick="closeModal()">Close</button>
+              </div>
+              <div class="modal-body" style="display:flex; flex-direction:column; gap:12px;">
+                <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px;">
+                  <div class="field" style="margin:0;">
+                    <label class="label">Job ID <span style="color:#ef4444;">*</span></label>
+                    <input class="input input-mono" id="cronJobId" ${isEdit ? 'disabled' : ''} value="${esc(m.id)}" placeholder="e.g. cleanup_tokens" oninput="state.modal.id=this.value" />
+                  </div>
+                  <div class="field" style="margin:0;">
+                    <label class="label">Job Type</label>
+                    ${renderSearchableSelect('cronJobType', jt, ['sql', 'webhook'], 'Type...', 'onSelectCronType')}
+                  </div>
+                </div>
+                <div class="field" style="margin:0;">
+                  <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:4px;">
+                    <label class="label" style="margin:0;">Cron Expression (UTC) <span style="color:#ef4444;">*</span></label>
+                    <div style="display:flex; gap:4px; flex-wrap:wrap;">
+                      <button type="button" class="rule-preset-btn" onclick="state.modal.expression='*/15 * * * *'; render()">15m</button>
+                      <button type="button" class="rule-preset-btn" onclick="state.modal.expression='0 * * * *'; render()">Hourly</button>
+                      <button type="button" class="rule-preset-btn" onclick="state.modal.expression='0 0 * * *'; render()">Daily</button>
+                    </div>
+                  </div>
+                  <input class="input input-mono" id="cronJobExpr" value="${esc(m.expression)}" placeholder="0 * * * *" oninput="state.modal.expression=this.value" />
+                </div>
+                <div class="field" style="margin:0;">
+                  <label class="label">${jt === 'webhook' ? 'Webhook URL (POST by default, or prefix GET )' : 'PostgreSQL Statement / Query'} <span style="color:#ef4444;">*</span></label>
+                  ${jt === 'webhook'
+                    ? `<input class="input input-mono" id="cronJobTarget" value="${esc(m.target)}" placeholder="https://example.com/api/cron" oninput="state.modal.target=this.value" />`
+                    : `<textarea class="input input-mono" id="cronJobTarget" rows="4" placeholder="DELETE FROM temp_tokens WHERE expires_at < now();" oninput="state.modal.target=this.value">${esc(m.target)}</textarea>`
+                  }
+                </div>
+                <div class="field" style="margin:0;">
+                  <label class="label">Description</label>
+                  <input class="input" id="cronJobDesc" value="${esc(m.description)}" placeholder="Optional note..." oninput="state.modal.description=this.value" />
+                </div>
+                <div>
+                  ${renderCheckbox(Boolean(m.enabled), 'Enabled (run automatically on schedule)', 'state.modal.enabled=!state.modal.enabled; render()')}
+                </div>
+              </div>
+              <div class="modal-footer" style="display:flex; justify-content:flex-end; gap:8px;">
+                <button type="button" class="btn" onclick="closeModal()">Cancel</button>
+                <button type="button" class="btn btn-primary" onclick="saveCronModal()">${isEdit ? 'Save changes' : 'Create cron job'}</button>
               </div>
             </div>
           </div>
@@ -2254,45 +3185,145 @@
         `;
       }
 
-      if (state.modal.type === 'apiPreview' && activeCol) {
-        const base = `${location.origin}/api/collections/${activeCol.name}`;
-        const endpoints = [
-          { label: 'List / Search Records', snippet: `GET ${base}/records?page=1&perPage=30&sort=-created` },
-          { label: 'View Record', snippet: `GET ${base}/records/:id` },
-          { label: 'Create Record', snippet: `POST ${base}/records` },
-          { label: 'Update Record', snippet: `PATCH ${base}/records/:id` },
-          { label: 'Delete Record', snippet: `DELETE ${base}/records/:id` },
-        ];
-        if (activeCol.collection_type === 'auth') {
-          endpoints.push(
-            { label: 'Auth With Password', snippet: `POST ${base}/auth-with-password\n{ "identity": "user@example.com", "password": "..." }` },
-            { label: 'Refresh Auth Token', snippet: `POST ${base}/auth-refresh` }
-          );
-        }
+      if (state.modal.type === 'cron') {
+        const m = state.modal;
+        const isEdit = Boolean(m.isEdit);
+        const jt = m.jobType || 'sql';
         return `
-          <div class="modal-backdrop drawer-mode" onclick="if(event.target===this){closeModal();}">
-            <div class="modal modal-drawer">
+          <div class="modal-backdrop" onclick="if(event.target===this){closeModal();}">
+            <div class="modal" style="width:min(540px, 95vw);">
               <div class="modal-header">
-                <div>
-                  <h2>API Preview</h2>
-                  <div style="font-size:12px; color:var(--text-muted); margin-top:2px;">Collection: <strong>${esc(activeCol.name)}</strong></div>
-                </div>
-                <button class="btn btn-sm" onclick="closeModal()">Close</button>
+                <h2>${isEdit ? `Edit cron job <code>${esc(m.id)}</code>` : 'New cron job'}</h2>
+                <button type="button" class="btn btn-sm" onclick="closeModal()">Close</button>
               </div>
-              <div class="modal-body" style="flex:1;" oninput="handleRecordFieldInput(event)">
-                ${endpoints.map((ep, i) => `
-                  <div class="rule-card">
-                    <div class="rule-card-head">
-                      <label class="label" style="margin:0;">${esc(ep.label)}</label>
-                      <button type="button" class="rule-preset-btn" onclick="navigator.clipboard.writeText(document.getElementById('apiEp_${i}').textContent); toast('Copied endpoint');">Copy</button>
-                    </div>
-                    <pre class="code" id="apiEp_${i}" style="margin:0; white-space:pre-wrap; word-break:break-all;">${esc(ep.snippet)}</pre>
+              <div class="modal-body" style="display:flex; flex-direction:column; gap:12px;">
+                <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px;">
+                  <div class="field" style="margin:0;">
+                    <label class="label">Job ID <span style="color:#ef4444;">*</span></label>
+                    <input class="input input-mono" id="cronJobId" ${isEdit ? 'disabled' : ''} value="${esc(m.id)}" placeholder="e.g. cleanup_tokens" oninput="state.modal.id=this.value" />
                   </div>
-                `).join('')}
+                  <div class="field" style="margin:0;">
+                    <label class="label">Job Type</label>
+                    ${renderSearchableSelect('cronJobType', jt, ['sql', 'webhook'], 'Type...', 'onSelectCronType')}
+                  </div>
+                </div>
+                <div class="field" style="margin:0;">
+                  <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:4px;">
+                    <label class="label" style="margin:0;">Cron Expression (UTC) <span style="color:#ef4444;">*</span></label>
+                    <div style="display:flex; gap:4px; flex-wrap:wrap;">
+                      <button type="button" class="rule-preset-btn" onclick="state.modal.expression='*/15 * * * *'; render()">15m</button>
+                      <button type="button" class="rule-preset-btn" onclick="state.modal.expression='0 * * * *'; render()">Hourly</button>
+                      <button type="button" class="rule-preset-btn" onclick="state.modal.expression='0 0 * * *'; render()">Daily</button>
+                    </div>
+                  </div>
+                  <input class="input input-mono" id="cronJobExpr" value="${esc(m.expression)}" placeholder="0 * * * *" oninput="state.modal.expression=this.value" />
+                </div>
+                <div class="field" style="margin:0;">
+                  <label class="label">${jt === 'webhook' ? 'Webhook URL (POST by default, or prefix GET )' : 'PostgreSQL Statement / Query'} <span style="color:#ef4444;">*</span></label>
+                  ${jt === 'webhook'
+                    ? `<input class="input input-mono" id="cronJobTarget" value="${esc(m.target)}" placeholder="https://example.com/api/cron" oninput="state.modal.target=this.value" />`
+                    : `<textarea class="input input-mono" id="cronJobTarget" rows="4" placeholder="DELETE FROM temp_tokens WHERE expires_at < now();" oninput="state.modal.target=this.value">${esc(m.target)}</textarea>`
+                  }
+                </div>
+                <div class="field" style="margin:0;">
+                  <label class="label">Description</label>
+                  <input class="input" id="cronJobDesc" value="${esc(m.description)}" placeholder="Optional note..." oninput="state.modal.description=this.value" />
+                </div>
+                <div>
+                  ${renderCheckbox(Boolean(m.enabled), 'Enabled (run automatically on schedule)', 'state.modal.enabled=!state.modal.enabled; render()')}
+                </div>
+              </div>
+              <div class="modal-footer" style="display:flex; justify-content:flex-end; gap:8px;">
+                <button type="button" class="btn" onclick="closeModal()">Cancel</button>
+                <button type="button" class="btn btn-primary" onclick="saveCronModal()">${isEdit ? 'Save changes' : 'Create cron job'}</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      if (state.modal.type === 'apiPreview' && activeCol) {
+        return renderApiPreviewDrawer(activeCol);
+      }
+
+      if (state.modal.type === 'createBackup') {
+        return `
+          <div class="modal-backdrop" onclick="if(event.target===this){closeModal();}">
+            <div class="modal" style="width:min(460px, 94vw);">
+              <div class="modal-header">
+                <h2>Create New Backup</h2>
+                <button type="button" class="btn btn-sm" onclick="closeModal()">Close</button>
+              </div>
+              <div class="modal-body">
+                <div class="field">
+                  <label class="label" for="newBackupName">Backup Name</label>
+                  <input class="input" id="newBackupName" value="${esc(state.modal.name || '')}" placeholder="pgpocket_backup" onkeydown="if(event.key==='Enter'){event.preventDefault();submitCreateBackup();}" />
+                  <div style="margin-top:6px; font-size:12px; color:var(--text-muted);">Saved as a compressed <code>.zip</code> archive.</div>
+                </div>
               </div>
               <div class="modal-footer">
-                <span style="font-size:12px; color:var(--text-muted);">Base URL: <code>${esc(location.origin)}/api</code></span>
-                <button class="btn" onclick="closeModal()">Close</button>
+                <div></div>
+                <div style="display:flex; gap:8px;">
+                  <button type="button" class="btn" onclick="closeModal()">Cancel</button>
+                  <button type="button" class="btn btn-primary" onclick="submitCreateBackup()">Create Backup</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      if (state.modal.type === 'cron') {
+        const m = state.modal;
+        const isEdit = Boolean(m.isEdit);
+        const jt = m.jobType || 'sql';
+        return `
+          <div class="modal-backdrop" onclick="if(event.target===this){closeModal();}">
+            <div class="modal" style="width:min(540px, 95vw);">
+              <div class="modal-header">
+                <h2>${isEdit ? `Edit cron job <code>${esc(m.id)}</code>` : 'New cron job'}</h2>
+                <button type="button" class="btn btn-sm" onclick="closeModal()">Close</button>
+              </div>
+              <div class="modal-body" style="display:flex; flex-direction:column; gap:12px;">
+                <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px;">
+                  <div class="field" style="margin:0;">
+                    <label class="label">Job ID <span style="color:#ef4444;">*</span></label>
+                    <input class="input input-mono" id="cronJobId" ${isEdit ? 'disabled' : ''} value="${esc(m.id)}" placeholder="e.g. cleanup_tokens" oninput="state.modal.id=this.value" />
+                  </div>
+                  <div class="field" style="margin:0;">
+                    <label class="label">Job Type</label>
+                    ${renderSearchableSelect('cronJobType', jt, ['sql', 'webhook'], 'Type...', 'onSelectCronType')}
+                  </div>
+                </div>
+                <div class="field" style="margin:0;">
+                  <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:4px;">
+                    <label class="label" style="margin:0;">Cron Expression (UTC) <span style="color:#ef4444;">*</span></label>
+                    <div style="display:flex; gap:4px; flex-wrap:wrap;">
+                      <button type="button" class="rule-preset-btn" onclick="state.modal.expression='*/15 * * * *'; render()">15m</button>
+                      <button type="button" class="rule-preset-btn" onclick="state.modal.expression='0 * * * *'; render()">Hourly</button>
+                      <button type="button" class="rule-preset-btn" onclick="state.modal.expression='0 0 * * *'; render()">Daily</button>
+                    </div>
+                  </div>
+                  <input class="input input-mono" id="cronJobExpr" value="${esc(m.expression)}" placeholder="0 * * * *" oninput="state.modal.expression=this.value" />
+                </div>
+                <div class="field" style="margin:0;">
+                  <label class="label">${jt === 'webhook' ? 'Webhook URL (POST by default, or prefix GET )' : 'PostgreSQL Statement / Query'} <span style="color:#ef4444;">*</span></label>
+                  ${jt === 'webhook'
+                    ? `<input class="input input-mono" id="cronJobTarget" value="${esc(m.target)}" placeholder="https://example.com/api/cron" oninput="state.modal.target=this.value" />`
+                    : `<textarea class="input input-mono" id="cronJobTarget" rows="4" placeholder="DELETE FROM temp_tokens WHERE expires_at < now();" oninput="state.modal.target=this.value">${esc(m.target)}</textarea>`
+                  }
+                </div>
+                <div class="field" style="margin:0;">
+                  <label class="label">Description</label>
+                  <input class="input" id="cronJobDesc" value="${esc(m.description)}" placeholder="Optional note..." oninput="state.modal.description=this.value" />
+                </div>
+                <div>
+                  ${renderCheckbox(Boolean(m.enabled), 'Enabled (run automatically on schedule)', 'state.modal.enabled=!state.modal.enabled; render()')}
+                </div>
+              </div>
+              <div class="modal-footer" style="display:flex; justify-content:flex-end; gap:8px;">
+                <button type="button" class="btn" onclick="closeModal()">Cancel</button>
+                <button type="button" class="btn btn-primary" onclick="saveCronModal()">${isEdit ? 'Save changes' : 'Create cron job'}</button>
               </div>
             </div>
           </div>
@@ -2322,14 +3353,71 @@
           </div>
         `;
       }
+
+      if (state.modal.type === 'cron') {
+        const m = state.modal;
+        const isEdit = Boolean(m.isEdit);
+        const jt = m.jobType || 'sql';
+        return `
+          <div class="modal-backdrop" onclick="if(event.target===this){closeModal();}">
+            <div class="modal" style="width:min(540px, 95vw);">
+              <div class="modal-header">
+                <h2>${isEdit ? `Edit cron job <code>${esc(m.id)}</code>` : 'New cron job'}</h2>
+                <button type="button" class="btn btn-sm" onclick="closeModal()">Close</button>
+              </div>
+              <div class="modal-body" style="display:flex; flex-direction:column; gap:12px;">
+                <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px;">
+                  <div class="field" style="margin:0;">
+                    <label class="label">Job ID <span style="color:#ef4444;">*</span></label>
+                    <input class="input input-mono" id="cronJobId" ${isEdit ? 'disabled' : ''} value="${esc(m.id)}" placeholder="e.g. cleanup_tokens" oninput="state.modal.id=this.value" />
+                  </div>
+                  <div class="field" style="margin:0;">
+                    <label class="label">Job Type</label>
+                    ${renderSearchableSelect('cronJobType', jt, ['sql', 'webhook'], 'Type...', 'onSelectCronType')}
+                  </div>
+                </div>
+                <div class="field" style="margin:0;">
+                  <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:4px;">
+                    <label class="label" style="margin:0;">Cron Expression (UTC) <span style="color:#ef4444;">*</span></label>
+                    <div style="display:flex; gap:4px; flex-wrap:wrap;">
+                      <button type="button" class="rule-preset-btn" onclick="state.modal.expression='*/15 * * * *'; render()">15m</button>
+                      <button type="button" class="rule-preset-btn" onclick="state.modal.expression='0 * * * *'; render()">Hourly</button>
+                      <button type="button" class="rule-preset-btn" onclick="state.modal.expression='0 0 * * *'; render()">Daily</button>
+                    </div>
+                  </div>
+                  <input class="input input-mono" id="cronJobExpr" value="${esc(m.expression)}" placeholder="0 * * * *" oninput="state.modal.expression=this.value" />
+                </div>
+                <div class="field" style="margin:0;">
+                  <label class="label">${jt === 'webhook' ? 'Webhook URL (POST by default, or prefix GET )' : 'PostgreSQL Statement / Query'} <span style="color:#ef4444;">*</span></label>
+                  ${jt === 'webhook'
+                    ? `<input class="input input-mono" id="cronJobTarget" value="${esc(m.target)}" placeholder="https://example.com/api/cron" oninput="state.modal.target=this.value" />`
+                    : `<textarea class="input input-mono" id="cronJobTarget" rows="4" placeholder="DELETE FROM temp_tokens WHERE expires_at < now();" oninput="state.modal.target=this.value">${esc(m.target)}</textarea>`
+                  }
+                </div>
+                <div class="field" style="margin:0;">
+                  <label class="label">Description</label>
+                  <input class="input" id="cronJobDesc" value="${esc(m.description)}" placeholder="Optional note..." oninput="state.modal.description=this.value" />
+                </div>
+                <div>
+                  ${renderCheckbox(Boolean(m.enabled), 'Enabled (run automatically on schedule)', 'state.modal.enabled=!state.modal.enabled; render()')}
+                </div>
+              </div>
+              <div class="modal-footer" style="display:flex; justify-content:flex-end; gap:8px;">
+                <button type="button" class="btn" onclick="closeModal()">Cancel</button>
+                <button type="button" class="btn btn-primary" onclick="saveCronModal()">${isEdit ? 'Save changes' : 'Create cron job'}</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }
       return '';
     }
 
-    function renderCheckbox(checked, label, onclickExpr) {
+    function renderCheckbox(checked, label, onclickExpr, disabled = false) {
       return `
-        <button type="button" class="cb-btn" onclick="${onclickExpr}">
+        <button type="button" class="cb-btn" ${disabled ? 'disabled style="opacity:0.5; cursor:not-allowed;"' : `onclick="${onclickExpr}"`}>
           <span class="cb-box ${checked ? 'checked' : ''}">
-            ${checked ? `<svg width="11" height="11" viewBox="0 0 12 12" fill="none"><path d="M2.2 6.2L4.8 8.8L9.8 3.4" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>` : ''}
+            <svg width="11" height="11" viewBox="0 0 12 12" fill="none" style="visibility:${checked ? 'visible' : 'hidden'};"><path d="M2.2 6.2L4.8 8.8L9.8 3.4" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
           </span>
           ${label ? `<span>${esc(label)}</span>` : ''}
         </button>
@@ -2411,6 +3499,9 @@
         render();
       } else if (cb === 'onSelectIpPriority') {
         state.settings.ip_priority = val;
+      } else if (cb === 'onSelectOAuthCollection') {
+        state.oauthCollection = val;
+        render();
       } else if (cb.startsWith('onSelectRateAudience(')) {
         const idx = Number(cb.slice(21, -1));
         state.settings.rate_limit_rules[idx].audience = val;
@@ -2862,6 +3953,7 @@
         create_rule: m.create_rule === undefined ? null : m.create_rule,
         update_rule: m.update_rule === undefined ? null : m.update_rule,
         delete_rule: m.delete_rule === undefined ? null : m.delete_rule,
+        login_alert: Boolean(m.login_alert),
       });
     }
 
@@ -2891,6 +3983,7 @@
         create_rule: m.create_rule,
         update_rule: m.update_rule,
         delete_rule: m.delete_rule,
+        login_alert: Boolean(m.login_alert),
       };
       navigator.clipboard.writeText(JSON.stringify(obj, null, 2));
       state.modal.menuOpen = false;
@@ -2955,17 +4048,89 @@
 
     function renderSettingsSection(sec) {
       if (sec === 'mail') {
+        const s = state.settings || {};
+        const allMailFilled = Boolean(
+          String(s.sender_name || '').trim() &&
+          String(s.sender_address || '').trim() &&
+          String(s.smtp_host || '').trim() &&
+          Number(s.smtp_port) > 0 &&
+          String(s.smtp_username || '').trim() &&
+          String(s.smtp_password || '').trim()
+        );
         return `
           <div class="card" style="padding:18px; width:100%;">
             <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px;">
-              <div class="field"><label class="label">Sender Name</label><input class="input" id="setSenderName" value="${esc(state.settings.sender_name)}" /></div>
-              <div class="field"><label class="label">Sender Address</label><input class="input" id="setSenderAddr" value="${esc(state.settings.sender_address)}" /></div>
-              <div class="field"><label class="label">SMTP Host</label><input class="input" id="setSmtpHost" value="${esc(state.settings.smtp_host)}" placeholder="smtp.example.com" /></div>
-              <div class="field"><label class="label">SMTP Port</label><input class="input" type="number" id="setSmtpPort" value="${state.settings.smtp_port}" /></div>
-              <div class="field"><label class="label">SMTP Username</label><input class="input" id="setSmtpUser" value="${esc(state.settings.smtp_username)}" /></div>
-              <div class="field"><label class="label">SMTP Password</label><input class="input" type="password" id="setSmtpPass" value="${esc(state.settings.smtp_password)}" /></div>
+              <div class="field"><label class="label">Sender Name</label><input class="input" id="setSenderName" value="${esc(s.sender_name)}" oninput="updateMailButtons()" /></div>
+              <div class="field"><label class="label">Sender Address</label><input class="input" id="setSenderAddr" value="${esc(s.sender_address)}" oninput="updateMailButtons()" /></div>
+              <div class="field"><label class="label">SMTP Host</label><input class="input" id="setSmtpHost" value="${esc(s.smtp_host)}" placeholder="smtp.example.com" oninput="updateMailButtons()" /></div>
+              <div class="field"><label class="label">SMTP Port</label><input class="input" type="number" id="setSmtpPort" value="${s.smtp_port}" oninput="updateMailButtons()" /></div>
+              <div class="field"><label class="label">SMTP Username</label><input class="input" id="setSmtpUser" value="${esc(s.smtp_username)}" oninput="updateMailButtons()" /></div>
+              <div class="field"><label class="label">SMTP Password</label><input class="input" type="password" id="setSmtpPass" value="${esc(s.smtp_password)}" oninput="updateMailButtons()" /></div>
             </div>
-            <button class="btn btn-primary" onclick="saveSettings()">Save Mail Settings</button>
+            <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; margin-top:4px;">
+              <button class="btn btn-primary" id="saveMailSettingsBtn" disabled onclick="saveSettings()">Save Mail Settings</button>
+              <div style="display:flex; align-items:center; gap:8px;">
+                <input class="input" id="testEmailRecipient" type="email" placeholder="recipient@example.com" style="width:220px;" oninput="updateMailButtons()" />
+                <button type="button" class="btn" id="sendTestEmailBtn" disabled data-all-filled="${allMailFilled}" onclick="sendTestEmail()">Send Test Email</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      if (state.modal.type === 'cron') {
+        const m = state.modal;
+        const isEdit = Boolean(m.isEdit);
+        const jt = m.jobType || 'sql';
+        return `
+          <div class="modal-backdrop" onclick="if(event.target===this){closeModal();}">
+            <div class="modal" style="width:min(540px, 95vw);">
+              <div class="modal-header">
+                <h2>${isEdit ? `Edit cron job <code>${esc(m.id)}</code>` : 'New cron job'}</h2>
+                <button type="button" class="btn btn-sm" onclick="closeModal()">Close</button>
+              </div>
+              <div class="modal-body" style="display:flex; flex-direction:column; gap:12px;">
+                <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px;">
+                  <div class="field" style="margin:0;">
+                    <label class="label">Job ID <span style="color:#ef4444;">*</span></label>
+                    <input class="input input-mono" id="cronJobId" ${isEdit ? 'disabled' : ''} value="${esc(m.id)}" placeholder="e.g. cleanup_tokens" oninput="state.modal.id=this.value" />
+                  </div>
+                  <div class="field" style="margin:0;">
+                    <label class="label">Job Type</label>
+                    ${renderSearchableSelect('cronJobType', jt, ['sql', 'webhook'], 'Type...', 'onSelectCronType')}
+                  </div>
+                </div>
+                <div class="field" style="margin:0;">
+                  <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:4px;">
+                    <label class="label" style="margin:0;">Cron Expression (UTC) <span style="color:#ef4444;">*</span></label>
+                    <div style="display:flex; gap:4px; flex-wrap:wrap;">
+                      <button type="button" class="rule-preset-btn" onclick="state.modal.expression='*/15 * * * *'; render()">15m</button>
+                      <button type="button" class="rule-preset-btn" onclick="state.modal.expression='0 * * * *'; render()">Hourly</button>
+                      <button type="button" class="rule-preset-btn" onclick="state.modal.expression='0 0 * * *'; render()">Daily</button>
+                    </div>
+                  </div>
+                  <input class="input input-mono" id="cronJobExpr" value="${esc(m.expression)}" placeholder="0 * * * *" oninput="state.modal.expression=this.value" />
+                </div>
+                <div class="field" style="margin:0;">
+                  <label class="label">${jt === 'webhook' ? 'Webhook URL (POST by default, or prefix GET )' : 'PostgreSQL Statement / Query'} <span style="color:#ef4444;">*</span></label>
+                  ${jt === 'webhook'
+                    ? `<input class="input input-mono" id="cronJobTarget" value="${esc(m.target)}" placeholder="https://example.com/api/cron" oninput="state.modal.target=this.value" />`
+                    : `<textarea class="input input-mono" id="cronJobTarget" rows="4" placeholder="DELETE FROM temp_tokens WHERE expires_at < now();" oninput="state.modal.target=this.value">${esc(m.target)}</textarea>`
+                  }
+                </div>
+                <div class="field" style="margin:0;">
+                  <label class="label">Description</label>
+                  <input class="input" id="cronJobDesc" value="${esc(m.description)}" placeholder="Optional note..." oninput="state.modal.description=this.value" />
+                </div>
+                <div>
+                  ${renderCheckbox(Boolean(m.enabled), 'Enabled (run automatically on schedule)', 'state.modal.enabled=!state.modal.enabled; render()')}
+                </div>
+              </div>
+              <div class="modal-footer" style="display:flex; justify-content:flex-end; gap:8px;">
+                <button type="button" class="btn" onclick="closeModal()">Cancel</button>
+                <button type="button" class="btn btn-primary" onclick="saveCronModal()">${isEdit ? 'Save changes' : 'Create cron job'}</button>
+              </div>
+            </div>
           </div>
         `;
       }
@@ -2989,11 +4154,27 @@
       }
 
       if (sec === 'backups') {
+        const s = state.settings || {};
+        const s3Configured = Boolean(
+          s.s3_enabled &&
+          String(s.s3_endpoint || '').trim() &&
+          String(s.s3_bucket || '').trim() &&
+          String(s.s3_access_key || '').trim() &&
+          String(s.s3_secret_key || '').trim()
+        );
         return `
           <div class="card" style="padding:18px;">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
               <h2 style="margin:0; font-size:16px;">Database Backups</h2>
-              <button class="btn btn-primary" onclick="createBackup()">+ Initialize New Backup</button>
+              <div style="display:flex; align-items:center; gap:8px;">
+                <input type="file" id="backupUploadInput" accept=".zip,.json" style="display:none;" onchange="uploadRestoreBackup(this)" />
+                <button class="btn" onclick="document.getElementById('backupUploadInput').click()">Upload &amp; Restore (.zip)</button>
+                <button class="btn btn-primary" onclick="createBackup()">+ Initialize New Backup</button>
+              </div>
+            </div>
+            <div class="field" style="margin-bottom:14px; padding:10px 12px; border:1px solid var(--border); border-radius:6px; background:var(--surface-subtle); display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;">
+              ${renderCheckbox(Boolean(s.backups_s3_enabled) && s3Configured, 'Store backups in S3-compatible storage (requires S3 enabled in File Storage)', 'toggleBackupsS3()', !s3Configured)}
+              ${!s3Configured ? `<a href="#/settings/storage" onclick="event.preventDefault(); switchSettingsSection('storage');" style="font-size:12px; color:var(--accent); text-decoration:underline; font-weight:600;">Configure S3 in Files storage</a>` : ''}
             </div>
             <table>
               <thead><tr><th>Backup File</th><th>Size</th><th>Created</th><th style="text-align:right;">Actions</th></tr></thead>
@@ -3002,9 +4183,10 @@
                   <tr>
                     <td>${esc(b.name)}</td>
                     <td>${(b.size / 1024).toFixed(1)} KB</td>
-                    <td>${new Date(b.created).toLocaleString()}</td>
-                    <td style="text-align:right;">
-                      <a class="btn btn-sm" href="/api/backups/${encodeURIComponent(b.name)}" style="text-decoration:none;">Download</a>
+                    <td>${b.created ? new Date(b.created).toLocaleString() : '-'}</td>
+                    <td style="text-align:right; display:flex; justify-content:flex-end; gap:6px;">
+                      <button class="btn btn-sm" onclick="downloadBackup('${esc(b.name)}')">Download</button>
+                      <button class="btn btn-sm" onclick="restoreBackupByName('${esc(b.name)}')">Restore</button>
                       <button class="btn btn-sm btn-danger" onclick="deleteBackup('${esc(b.name)}')">Delete</button>
                     </td>
                   </tr>
@@ -3015,17 +4197,159 @@
         `;
       }
 
-      if (sec === 'crons') {
+      if (sec === 'oauth') {
+        const authCols = state.collections.filter((c) => c.collection_type === 'auth');
+        const colName = state.oauthCollection || (authCols[0]?.name || 'users');
+        const provs = ['google', 'github', 'discord', 'custom'];
+        const activeProv = state.oauthSelected || 'google';
+        const existing = (state.oauthProviders || []).find((p) => p.collection_name === colName && p.provider === activeProv) || {
+          collection_name: colName,
+          provider: activeProv,
+          enabled: false,
+          client_id: '',
+          has_secret: false,
+          auth_url: '',
+          token_url: '',
+          user_info_url: '',
+          scopes: '',
+        };
+        const callbackUrl = `${(state.settings.app_url || location.origin).replace(/\/+$/, '')}/api/collections/${colName}/oauth2/${activeProv}/callback`;
         return `
           <div class="card" style="padding:18px;">
-            <h2 style="margin:0 0 12px; font-size:16px;">Scheduled Jobs</h2>
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+              <div>
+                <h2 style="margin:0; font-size:16px;">OAuth2 Providers</h2>
+                <div style="font-size:12px; color:var(--text-muted); margin-top:2px;">Configure Google, GitHub, Discord, or custom OAuth2 login for auth collections.</div>
+              </div>
+              <div style="width:180px;">
+                ${renderSearchableSelect('oauthCol', colName, authCols.map((c) => c.name), 'Collection...', 'onSelectOAuthCollection')}
+              </div>
+            </div>
+            <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:14px;">
+              ${provs.map((p) => {
+                const cfg = (state.oauthProviders || []).find((x) => x.collection_name === colName && x.provider === p);
+                const on = cfg && cfg.enabled;
+                return `<button type="button" class="btn btn-sm ${activeProv===p?'btn-primary':''}" onclick="state.oauthSelected='${p}'; render()" style="text-transform:capitalize;">${p}${on ? ' (On)' : ''}</button>`;
+              }).join('')}
+            </div>
+            <div style="padding:10px 12px; margin-bottom:14px; border-radius:6px; border:1px solid var(--border); background:var(--surface-subtle); font-size:12px;">
+              <div style="color:var(--text-muted); margin-bottom:4px;">Redirect / Callback URL (paste into your OAuth app):</div>
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+                <code style="word-break:break-all;">${esc(callbackUrl)}</code>
+                <button type="button" class="btn btn-sm" onclick="navigator.clipboard.writeText('${esc(callbackUrl)}'); toast('Copied callback URL');">Copy</button>
+              </div>
+            </div>
+            <div class="field" style="margin-bottom:12px;">
+              <label style="display:inline-flex; align-items:center; gap:8px; cursor:pointer; font-size:13px; font-weight:600;">
+                <input type="checkbox" id="oauthEnabled" ${existing.enabled ? 'checked' : ''} />
+                <span>Enable ${esc(activeProv)} OAuth2</span>
+              </label>
+            </div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+              <div class="field"><label class="label">Client ID</label><input class="input" id="oauthClientId" value="${esc(existing.client_id)}" placeholder="Client ID" /></div>
+              <div class="field"><label class="label">Client Secret ${existing.has_secret ? '(saved — leave blank to keep)' : ''}</label><input class="input" type="password" id="oauthClientSecret" placeholder="${existing.has_secret ? '••••••••' : 'Client Secret'}" /></div>
+              <div class="field"><label class="label">Auth URL (optional for Google/GitHub/Discord)</label><input class="input" id="oauthAuthUrl" value="${esc(existing.auth_url)}" placeholder="Default for ${esc(activeProv)}" /></div>
+              <div class="field"><label class="label">Token URL (optional)</label><input class="input" id="oauthTokenUrl" value="${esc(existing.token_url)}" placeholder="Default for ${esc(activeProv)}" /></div>
+              <div class="field"><label class="label">User Info URL (optional)</label><input class="input" id="oauthUserInfoUrl" value="${esc(existing.user_info_url)}" placeholder="Default for ${esc(activeProv)}" /></div>
+              <div class="field"><label class="label">Scopes (optional)</label><input class="input" id="oauthScopes" value="${esc(existing.scopes)}" placeholder="Default scopes" /></div>
+            </div>
+            <button type="button" class="btn btn-primary" onclick="saveOAuthProvider('${esc(colName)}', '${esc(activeProv)}')">Save ${esc(activeProv)} Settings</button>
+          </div>
+        `;
+      }
+
+      if (sec === 'apikeys') {
+        return `
+          <div class="card" style="padding:18px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+              <div>
+                <h2 style="margin:0; font-size:16px;">Secret API Keys</h2>
+                <div style="font-size:12px; color:var(--text-muted); margin-top:2px;">For trusted backend servers, scripts, and CI jobs (<code>X-API-Key</code> or <code>Authorization: Bearer</code>).</div>
+              </div>
+              <div style="display:flex; align-items:center; gap:8px;">
+                <input class="input" id="newApiKeyName" placeholder="Key label (e.g. Next.js Server)" style="width:220px;" />
+                <button class="btn btn-primary" onclick="createApiKey()">+ Create Secret Key</button>
+              </div>
+            </div>
+            ${state.newApiKeySecret ? `
+              <div style="padding:12px 14px; margin-bottom:14px; border-radius:6px; border:1px solid rgba(16, 185, 129, 0.45); background:rgba(16, 185, 129, 0.12);">
+                <div style="font-size:12px; font-weight:600; margin-bottom:6px;">Copy your new secret key now — it will not be shown again:</div>
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
+                  <code style="font-size:13px; word-break:break-all;">${esc(state.newApiKeySecret)}</code>
+                  <div style="display:flex; gap:6px; flex-shrink:0;">
+                    <button type="button" class="btn btn-sm" onclick="navigator.clipboard.writeText('${esc(state.newApiKeySecret)}'); toast('Copied secret API key');">Copy</button>
+                    <button type="button" class="btn btn-sm" onclick="state.newApiKeySecret=''; render()">Dismiss</button>
+                  </div>
+                </div>
+              </div>
+            ` : ''}
             <table>
-              <thead><tr><th>Job ID</th><th>Schedule</th><th>Description</th></tr></thead>
+              <thead><tr><th>Name</th><th>Key Prefix</th><th>Last Used</th><th>Created</th><th style="text-align:right;">Actions</th></tr></thead>
               <tbody>
-                <tr><td><code>__pgpocketLogsCleanup__</code></td><td><code>0 0 * * *</code></td><td>Prune API logs older than 7 days</td></tr>
-                <tr><td><code>__pgpocketAutoBackup__</code></td><td><code>0 2 * * *</code></td><td>Automatic daily JSON/PostgreSQL snapshot</td></tr>
+                ${(state.apiKeys || []).map((k) => `
+                  <tr>
+                    <td style="font-weight:600;">${esc(k.name)}</td>
+                    <td><code>${esc(k.key_prefix)}</code></td>
+                    <td>${k.last_used_at ? new Date(k.last_used_at).toLocaleString() : 'Never'}</td>
+                    <td>${new Date(k.created).toLocaleString()}</td>
+                    <td style="text-align:right;">
+                      <button class="btn btn-sm btn-danger" onclick="revokeApiKey('${esc(k.id)}')">Revoke</button>
+                    </td>
+                  </tr>
+                `).join('') || '<tr><td colspan="5">No secret API keys created yet.</td></tr>'}
               </tbody>
             </table>
+          </div>
+        `;
+      }
+
+      if (sec === 'crons') {
+        const crons = (state.crons && state.crons.length) ? state.crons : [
+          { id: '__pgpocketLogsCleanup__', expression: '0 0 * * *', jobType: 'system', isSystem: true, description: 'Prune API logs older than 7 days', lastRun: null },
+          { id: '__pgpocketAutoBackup__', expression: '0 2 * * *', jobType: 'system', isSystem: true, description: 'Automatic daily JSON/PostgreSQL snapshot', lastRun: null },
+        ];
+        return `
+          <div style="width:100%;">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:14px; flex-wrap:wrap;">
+              <div style="display:flex; align-items:center; gap:10px;">
+                <h2 style="margin:0; font-size:15px; font-weight:500;">Registered app cron jobs</h2>
+                <button type="button" class="icon-btn" title="Refresh" aria-label="Refresh" ${state.refreshingCrons ? 'disabled' : ''} onclick="refreshCrons()" style="width:32px; height:32px; border-radius:9999px; border:1px solid var(--border); background:var(--surface);">
+                  <svg class="${state.refreshingCrons ? 'spin' : ''}" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                </button>
+              </div>
+              <button type="button" class="btn btn-primary btn-sm" onclick="openCronModal()">+ New cron job</button>
+            </div>
+            <div style="border:1px solid var(--border); border-radius:6px; background:var(--surface); overflow:hidden;">
+              ${crons.map((c, idx) => `
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 16px; ${idx < crons.length - 1 ? 'border-bottom:1px solid var(--border);' : ''}">
+                  <div style="display:flex; align-items:center; gap:10px; min-width:0; flex-wrap:wrap;">
+                    <code style="font-size:13.5px; color:var(--text);">${esc(c.id)}</code>
+                    ${!c.isSystem ? `<span class="badge" style="font-size:10.5px; text-transform:uppercase;">${esc(c.jobType || 'sql')}</span>` : ''}
+                    ${c.enabled === false ? `<span class="badge" style="font-size:10.5px; color:#f59e0b;">Disabled</span>` : ''}
+                    ${c.lastRun ? `<span style="font-size:11.5px; color:var(--text-muted);" title="${esc(c.lastStatus || '')}">Last run: ${new Date(c.lastRun).toLocaleString()}</span>` : ''}
+                  </div>
+                  <div style="display:flex; align-items:center; gap:10px; flex-shrink:0;">
+                    <code style="font-size:13px; color:var(--text-muted); letter-spacing:0.06em;">${esc(c.expression)}</code>
+                    <button type="button" class="icon-btn" title="Run" aria-label="Run ${esc(c.id)}" ${state.runningCronId === c.id ? 'disabled' : ''} onclick="runCronJob('${esc(c.id)}')" style="width:28px; height:28px; border-radius:4px;">
+                      ${state.runningCronId === c.id
+                        ? `<svg class="spin" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9" opacity="0.25"/><path d="M12 3a9 9 0 0 1 9 9" stroke-linecap="round"/></svg>`
+                        : `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 4 20 12 6 20 6 4"/></svg>`}
+                    </button>
+                    ${!c.isSystem ? `
+                      <button type="button" class="icon-btn" title="Edit" aria-label="Edit ${esc(c.id)}" onclick="openCronModal('${esc(c.id)}')" style="width:28px; height:28px; border-radius:4px;">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                      </button>
+                      <button type="button" class="icon-btn" title="Delete" aria-label="Delete ${esc(c.id)}" onclick="deleteCronJob('${esc(c.id)}')" style="width:28px; height:28px; border-radius:4px; color:#ef4444;">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+                      </button>
+                    ` : ''}
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+            <p style="margin:10px 0 0; font-size:12.5px; color:var(--text-muted);">
+              Schedules evaluate in UTC. Add dynamic <strong>SQL</strong> or <strong>Webhook</strong> cron jobs above without rebuilding, or extend system jobs in <strong>Rust</strong> (<code>src/routes.rs</code>).
+            </p>
           </div>
         `;
       }
@@ -3386,10 +4710,177 @@
     }
 
     async function switchSettingsSection(sec) {
+      state.activeTab = 'settings';
       state.settingsSection = sec;
+      if (sec === 'mail') state.settings = await api('/settings').catch(() => state.settings);
       if (sec === 'backups') state.backups = await api('/backups').catch(() => []);
+      if (sec === 'apikeys') state.apiKeys = await api('/api-keys').catch(() => []);
+      if (sec === 'oauth') state.oauthProviders = await api('/oauth-providers').catch(() => []);
+      if (sec === 'crons') state.crons = await api('/crons').catch(() => []);
       syncUrlFromState(false);
       render();
+    }
+
+    async function refreshCrons() {
+      state.refreshingCrons = true;
+      render();
+      try {
+        const [list] = await Promise.all([
+          api('/crons').catch(() => state.crons),
+          new Promise((r) => setTimeout(r, 380)),
+        ]);
+        state.crons = list;
+      } finally {
+        state.refreshingCrons = false;
+        render();
+      }
+    }
+
+    async function runCronJob(id) {
+      state.runningCronId = id;
+      render();
+      try {
+        const [res] = await Promise.all([
+          api('/crons/' + encodeURIComponent(id), { method: 'POST' }),
+          new Promise((r) => setTimeout(r, 380)),
+        ]);
+        state.crons = await api('/crons').catch(() => state.crons);
+        toast(res.message || `Ran ${id}.`);
+      } catch (e) {
+        toast(e.message, 'error');
+      } finally {
+        state.runningCronId = null;
+        render();
+      }
+    }
+
+    function openCronModal(id) {
+      if (id) {
+        const c = (state.crons || []).find((x) => x.id === id);
+        if (!c) return;
+        state.modal = {
+          type: 'cron',
+          isEdit: true,
+          id: c.id,
+          expression: c.expression,
+          jobType: c.jobType || 'sql',
+          target: c.target || '',
+          description: c.description || '',
+          enabled: c.enabled !== false,
+        };
+      } else {
+        state.modal = {
+          type: 'cron',
+          isEdit: false,
+          id: '',
+          expression: '0 * * * *',
+          jobType: 'sql',
+          target: '',
+          description: '',
+          enabled: true,
+        };
+      }
+      render();
+    }
+
+    function onSelectCronType(val) {
+      if (state.modal && state.modal.type === 'cron') {
+        state.modal.jobType = val;
+        render();
+      }
+    }
+
+    async function saveCronModal() {
+      const m = state.modal;
+      if (!m || m.type !== 'cron') return;
+      try {
+        const payload = {
+          id: (m.id || '').trim(),
+          expression: (m.expression || '').trim(),
+          jobType: m.jobType || 'sql',
+          target: m.target || '',
+          description: (m.description || '').trim(),
+          enabled: Boolean(m.enabled),
+        };
+        if (m.isEdit) {
+          await api('/crons/' + encodeURIComponent(m.id), {
+            method: 'PATCH',
+            body: JSON.stringify(payload),
+          });
+          toast(`Updated cron job ${m.id}.`);
+        } else {
+          await api('/crons', {
+            method: 'POST',
+            body: JSON.stringify(payload),
+          });
+          toast(`Created cron job ${payload.id}.`);
+        }
+        state.crons = await api('/crons').catch(() => state.crons);
+        closeModal();
+      } catch (e) {
+        toast(e.message, 'error');
+      }
+    }
+
+    async function deleteCronJob(id) {
+      try {
+        await api('/crons/' + encodeURIComponent(id), { method: 'DELETE' });
+        state.crons = await api('/crons').catch(() => state.crons);
+        toast(`Deleted cron job ${id}.`);
+        render();
+      } catch (e) {
+        toast(e.message, 'error');
+      }
+    }
+
+    async function saveOAuthProvider(collectionName, provider) {
+      try {
+        await api('/oauth-providers', {
+          method: 'PUT',
+          body: JSON.stringify({
+            collection_name: collectionName,
+            provider,
+            enabled: Boolean(document.getElementById('oauthEnabled')?.checked),
+            client_id: document.getElementById('oauthClientId')?.value?.trim() || '',
+            client_secret: document.getElementById('oauthClientSecret')?.value?.trim() || '',
+            has_secret: false,
+            auth_url: document.getElementById('oauthAuthUrl')?.value?.trim() || '',
+            token_url: document.getElementById('oauthTokenUrl')?.value?.trim() || '',
+            user_info_url: document.getElementById('oauthUserInfoUrl')?.value?.trim() || '',
+            scopes: document.getElementById('oauthScopes')?.value?.trim() || '',
+          }),
+        });
+        state.oauthProviders = await api('/oauth-providers').catch(() => []);
+        toast(`Saved ${provider} OAuth2 settings.`);
+        render();
+      } catch (e) { toast(e.message, 'error'); }
+    }
+
+    async function createApiKey() {
+      const name = document.getElementById('newApiKeyName')?.value?.trim();
+      if (!name) {
+        toast('Enter a key label.', 'error');
+        return;
+      }
+      try {
+        const res = await api('/api-keys', {
+          method: 'POST',
+          body: JSON.stringify({ name }),
+        });
+        state.newApiKeySecret = res.secret || '';
+        state.apiKeys = await api('/api-keys').catch(() => []);
+        toast('Secret API key created.');
+        render();
+      } catch (e) { toast(e.message, 'error'); }
+    }
+
+    async function revokeApiKey(id) {
+      try {
+        await api(`/api-keys/${encodeURIComponent(id)}`, { method: 'DELETE' });
+        state.apiKeys = await api('/api-keys').catch(() => []);
+        toast('API key revoked.');
+        render();
+      } catch (e) { toast(e.message, 'error'); }
     }
 
     function toggleS3() {
@@ -3397,13 +4888,100 @@
       render();
     }
 
-    async function createBackup() {
+    async function toggleBackupsS3() {
+      const s = state.settings || {};
+      const s3Configured = Boolean(
+        s.s3_enabled &&
+        String(s.s3_endpoint || '').trim() &&
+        String(s.s3_bucket || '').trim() &&
+        String(s.s3_access_key || '').trim() &&
+        String(s.s3_secret_key || '').trim()
+      );
+      const nextVal = !s.backups_s3_enabled;
+      if (nextVal && !s3Configured) {
+        toast('Configure and enable S3 in Files storage settings first.', 'error');
+        return;
+      }
       try {
-        await api('/backups', { method: 'POST' });
+        state.settings = await api('/settings', {
+          method: 'PATCH',
+          body: JSON.stringify({ ...state.settings, backups_s3_enabled: nextVal }),
+        });
         state.backups = await api('/backups').catch(() => []);
-        toast('Backup created.');
+        toast(nextVal ? 'Backups will be stored in S3.' : 'Backups will be stored locally.');
         render();
       } catch (e) { toast(e.message, 'error'); }
+    }
+
+    function createBackup() {
+      const d = new Date();
+      const pad = (n) => String(n).padStart(2, '0');
+      const ts = `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`;
+      state.modal = { type: 'createBackup', name: `pgpocket_backup_${ts}` };
+      render();
+      setTimeout(() => {
+        const el = document.getElementById('newBackupName');
+        if (el) {
+          el.focus();
+          el.select();
+        }
+      }, 20);
+    }
+
+    async function submitCreateBackup() {
+      const name = document.getElementById('newBackupName')?.value?.trim() || '';
+      try {
+        await api('/backups', {
+          method: 'POST',
+          body: JSON.stringify(name ? { name } : {}),
+        });
+        state.backups = await api('/backups').catch(() => []);
+        toast('Backup (.zip) created.');
+        closeModal();
+      } catch (e) { toast(e.message, 'error'); }
+    }
+
+    async function downloadBackup(name) {
+      try {
+        const res = await fetch(`/api/backups/${encodeURIComponent(name)}`, {
+          headers: state.token ? { Authorization: `Bearer ${state.token}` } : {},
+        });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err.error || `HTTP ${res.status}`);
+        }
+        const blob = await res.blob();
+        downloadBlob(blob, name);
+      } catch (e) { toast(e.message, 'error'); }
+    }
+
+    async function restoreBackupByName(name) {
+      try {
+        const res = await api(`/backups/${encodeURIComponent(name)}/restore`, { method: 'POST' });
+        await loadCollections();
+        toast(`Restored ${res.collections} collections, ${res.records} records.`);
+        render();
+      } catch (e) { toast(e.message, 'error'); }
+    }
+
+    async function uploadRestoreBackup(input) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      try {
+        const res = await api('/backups/restore', {
+          method: 'POST',
+          rawBody: true,
+          headers: { 'Content-Type': 'application/octet-stream' },
+          body: file,
+        });
+        await loadCollections();
+        toast(`Restored ${res.collections} collections, ${res.records} records.`);
+        render();
+      } catch (e) {
+        toast(e.message, 'error');
+      } finally {
+        input.value = '';
+      }
     }
 
     async function deleteBackup(name) {
@@ -3636,7 +5214,8 @@
           type: 'collection', isEdit: false, colTab: 'fields', confirmDelete: false,
           name: '', collection_type: 'base',
           fields: [{ name: 'title', type: 'text', required: true }], view_query: '',
-          list_rule: '', view_rule: '', create_rule: '', update_rule: '', delete_rule: ''
+          list_rule: '', view_rule: '', create_rule: '', update_rule: '', delete_rule: '',
+          login_alert: false
         };
       } else {
         const c = state.collections.find((x) => x.name === name);
@@ -3645,7 +5224,8 @@
           name: c.name, collection_type: c.collection_type,
           fields: JSON.parse(JSON.stringify(c.schema || [])), view_query: c.view_query || '',
           list_rule: c.list_rule, view_rule: c.view_rule, create_rule: c.create_rule,
-          update_rule: c.update_rule, delete_rule: c.delete_rule
+          update_rule: c.update_rule, delete_rule: c.delete_rule,
+          login_alert: Boolean(c.login_alert)
         };
         state.modal.originalSnapshot = getCollectionSnapshot(state.modal);
       }
@@ -3667,16 +5247,17 @@
           update_rule: m.update_rule === undefined ? null : m.update_rule,
           delete_rule: m.delete_rule === undefined ? null : m.delete_rule,
         };
+        const login_alert = Boolean(m.login_alert);
         if (m.isEdit) {
           await api(`/collections/${m.name}`, {
             method: 'PATCH',
-            body: JSON.stringify({ schema, view_query, ...rules }),
+            body: JSON.stringify({ schema, view_query, ...rules, login_alert }),
           });
           toast('Collection updated.');
         } else {
           await api('/collections', {
             method: 'POST',
-            body: JSON.stringify({ name, collection_type: m.collection_type, schema, view_query, ...rules }),
+            body: JSON.stringify({ name, collection_type: m.collection_type, schema, view_query, ...rules, login_alert }),
           });
           state.selectedCollection = name.toLowerCase();
           toast('Collection created.');
@@ -3949,6 +5530,55 @@
       } catch (e) { toast(e.message, 'error'); }
     }
 
+    function updateMailButtons() {
+      const s = state.settings || {};
+      const senderName = document.getElementById('setSenderName')?.value ?? '';
+      const senderAddr = document.getElementById('setSenderAddr')?.value ?? '';
+      const smtpHost = document.getElementById('setSmtpHost')?.value ?? '';
+      const smtpPort = document.getElementById('setSmtpPort')?.value ?? '';
+      const smtpUser = document.getElementById('setSmtpUser')?.value ?? '';
+      const smtpPass = document.getElementById('setSmtpPass')?.value ?? '';
+      const testRecipient = document.getElementById('testEmailRecipient')?.value?.trim() ?? '';
+
+      const isMailDirty =
+        senderName !== String(s.sender_name || '') ||
+        senderAddr !== String(s.sender_address || '') ||
+        smtpHost !== String(s.smtp_host || '') ||
+        Number(smtpPort) !== Number(s.smtp_port || 0) ||
+        smtpUser !== String(s.smtp_username || '') ||
+        smtpPass !== String(s.smtp_password || '');
+
+      const allMailFilled = Boolean(
+        senderName.trim() &&
+        senderAddr.trim() &&
+        smtpHost.trim() &&
+        Number(smtpPort) > 0 &&
+        smtpUser.trim() &&
+        smtpPass.trim() &&
+        testRecipient
+      );
+
+      const saveBtn = document.getElementById('saveMailSettingsBtn');
+      if (saveBtn) saveBtn.disabled = !isMailDirty;
+      const testBtn = document.getElementById('sendTestEmailBtn');
+      if (testBtn) testBtn.disabled = !allMailFilled;
+    }
+
+    async function sendTestEmail() {
+      const email = document.getElementById('testEmailRecipient')?.value?.trim();
+      if (!email) {
+        toast('Enter a recipient email address.', 'error');
+        return;
+      }
+      try {
+        await api('/settings/test-email', {
+          method: 'POST',
+          body: JSON.stringify({ email }),
+        });
+        toast(`Test email sent to ${email}.`);
+      } catch (e) { toast(e.message, 'error'); }
+    }
+
     async function saveSettings() {
       try {
         const next = {
@@ -3972,6 +5602,7 @@
           method: 'PATCH',
           body: JSON.stringify(next),
         });
+        updateMailButtons();
         toast('Settings saved.');
       } catch (e) { toast(e.message, 'error'); }
     }

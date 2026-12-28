@@ -1,0 +1,146 @@
+# PgPocket — Complete Technical Reference
+
+PgPocket is a single-executable Backend-as-a-Service (BaaS) powered by PostgreSQL and written in Rust (`axum` + `sqlx`).
+It provides dynamic `base`, `auth`, and `view` collections backed by real PostgreSQL tables, Argon2id + HS256 JWT authentication with `token_version` revocation, revocable Secret API Keys (`pgp_sk_...`), OAuth2 providers (Google, GitHub, Discord, Custom), `@request.auth` API rules, Server-Sent Events (SSE) realtime updates, local or S3/R2 file storage, `.zip` backups/restore, SMTP auth email flows, an in-browser SQL console, and an embedded Admin UI at `/_/`.
+
+## Downloads & Releases
+- GitHub Releases: https://github.com/jboycalisnao/PgPocket/releases
+- npm SDK (`pgpocket`): https://www.npmjs.com/package/pgpocket
+
+---
+
+## 1. CLI Commands & Environment Variables
+
+### `pgpocket serve`
+Starts the HTTP server, Admin UI (`/_/`), and either embedded PostgreSQL (`./pg_data`) or an external PostgreSQL connection.
+
+| Flag | Env Variable | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `--http` | `PGPOCKET_HTTP` | `127.0.0.1:8090` | HTTP listen address |
+| `--database-url` | `DATABASE_URL` | *(none — uses embedded)* | External PostgreSQL URL (`postgres://...`) |
+| `--data-dir` | `PGPOCKET_DATA_DIR` | `./pg_data` | Local data directory for embedded Postgres, storage, backups, and `.jwt_secret` |
+| `--pg-port` | `PGPOCKET_PG_PORT` | `5433` | Port for embedded PostgreSQL |
+| `--jwt-secret` | `PGPOCKET_JWT_SECRET` | *(auto-generated)* | HS256 JWT signing secret (auto-persisted to `<data_dir>/.jwt_secret` if omitted) |
+| `--admin-email` | `PGPOCKET_ADMIN_EMAIL` | *(none)* | Initial superuser email when no admins exist |
+| `--admin-password` | `PGPOCKET_ADMIN_PASSWORD` | *(none)* | Initial superuser password when no admins exist |
+| `--realtime-buffer` | `PGPOCKET_REALTIME_BUFFER` | `1024` | Broadcast channel capacity for SSE subscribers |
+| `--dev-ui` | `PGPOCKET_DEV_UI` | `false` | Serve `src/admin_ui.html` directly from disk for local UI development |
+
+### `pgpocket superuser`
+- `pgpocket superuser upsert <email> <password>` — Create or update an admin superuser account.
+
+---
+
+## 2. JavaScript / TypeScript SDK (`npm install pgpocket`)
+
+Zero-dependency SDK compatible with browsers, Node 18+, Deno, Bun, and edge runtimes.
+
+```ts
+import { PgPocket } from 'pgpocket';
+
+const pg = new PgPocket('http://127.0.0.1:8090');
+
+// Authenticate an auth collection user (auto-persisted in browser localStorage)
+await pg.collection('users').authWithPassword('user@example.com', 'password123');
+
+// Refresh or revoke token
+await pg.collection('users').authRefresh();
+await pg.collection('users').authRevoke();
+
+// Server-side Secret API Key usage
+const serverPg = new PgPocket('http://127.0.0.1:8090', {
+  apiKey: process.env.PGPOCKET_SECRET_KEY,
+});
+
+// CRUD
+const list = await pg.collection('posts').getList(1, 30, { sort: '-created', expand: 'author' });
+const item = await pg.collection('posts').getOne('RECORD_ID', { expand: 'author' });
+const created = await pg.collection('posts').create({ title: 'Hello', author: pg.record?.id });
+const updated = await pg.collection('posts').update(created.id, { title: 'Updated' });
+await pg.collection('posts').delete(created.id);
+
+// Realtime SSE
+const unsubscribe = pg.subscribe('posts', (event) => {
+  console.log(event.action, event.collection, event.record);
+});
+
+// Batch
+await pg.batch([
+  { method: 'POST', url: '/api/collections/posts/records', body: { title: 'One' } },
+  { method: 'POST', url: '/api/collections/posts/records', body: { title: 'Two' } },
+]);
+
+// File upload & URL
+await pg.collection('users').uploadFile(pg.record!.id, 'avatar.png', fileBlob);
+const avatarUrl = pg.collection('users').getFileUrl(pg.record!.id, 'avatar.png');
+```
+
+---
+
+## 3. Security, JWT Revocation, RBAC & Secret API Keys
+
+- **JWT & `token_version`**: Every admin and auth-collection record has a `token_version` column. Calling `POST /api/admins/auth-revoke`, `POST /api/collections/{name}/auth-revoke`, confirming password reset, or confirming email change increments `token_version`, instantly invalidating all previous JWTs.
+- **RBAC & Self-Promotion Protection**: Add a `role` field to `users` and enforce `@request.auth.role = "admin"` in API rules. Non-admin `POST`/`PATCH` requests on `auth` collections automatically strip `role` and `verified`.
+- **Secret API Keys (`pgp_sk_...`)**: Created in **Settings -> API keys** (`POST /api/api-keys`), stored as SHA-256 hashes in `_pgpocket_api_keys`, and accepted via `X-API-Key` or `Authorization: Bearer`.
+
+---
+
+## 4. OAuth2 Providers
+
+Configure Google, GitHub, Discord, or custom OAuth2 per auth collection (`GET/PUT /api/oauth-providers`, `DELETE /api/oauth-providers/{id}`):
+- `GET /api/collections/{name}/auth-methods` — Lists enabled providers and auth URLs.
+- `GET /api/collections/{name}/oauth2/{provider}?redirect_to=...` — Redirects to provider authorize URL.
+- `GET /api/collections/{name}/oauth2/{provider}/callback` — Exchanges code, links/creates record in `_pgpocket_external_auths`, mints JWT.
+- `POST /api/collections/{name}/auth-with-oauth2` — `{ provider, code, redirectUri }`.
+
+---
+
+## 5. REST API Reference
+
+Base prefix: `/api`
+Authentication header: `Authorization: Bearer <jwt_token>` or `X-API-Key: <pgp_sk_...>`
+
+### Health & Settings
+- `GET /api/health` — Returns `{ code, message, engine: "postgresql", version, hasAdmins }`.
+- `GET /api/settings` / `PATCH /api/settings` — (Admin) Read or update `AppSettings`.
+- `POST /api/settings/test-email` — (Admin) `{ "email": "..." }` sends a test SMTP email.
+
+### Collections & Records
+- `GET /api/collections` / `POST /api/collections` / `PATCH /api/collections/{name}` / `DELETE /api/collections/{name}`
+- `POST /api/collections/import`
+- `GET/POST /api/collections/{name}/records` & `GET/PATCH/DELETE /api/collections/{name}/records/{id}`
+
+### Auth Collection Endpoints
+- `POST /api/collections/{name}/auth-with-password`
+- `POST /api/collections/{name}/auth-refresh`
+- `POST /api/collections/{name}/auth-revoke`
+- `POST /api/collections/{name}/request-verification` & `confirm-verification`
+- `POST /api/collections/{name}/request-password-reset` & `confirm-password-reset`
+- `POST /api/collections/{name}/request-email-change` & `confirm-email-change`
+
+### Realtime SSE, Batch, Storage, Backups, SQL
+- `GET /api/realtime?collections=col1,col2&token=<jwt>`
+- `POST /api/batch`
+- `GET/POST/DELETE /api/files/{collection}/{record_id}/{filename}` (Local disk or S3/R2 via AWS SigV4)
+- `GET/POST /api/backups`, `GET/DELETE /api/backups/{name}`, `POST /api/backups/restore`, `POST /api/backups/{name}/restore`
+- `POST /api/sql` & `GET /api/logs`
+
+---
+
+## 6. API Rules & Filter Syntax
+
+Every collection defines 5 rules: `list_rule`, `view_rule`, `create_rule`, `update_rule`, `delete_rule`.
+- `null`: Admin superusers / Secret API Keys only.
+- `""`: Public access.
+- Expression: Evaluated against `@request.auth`, `@request.body`, and record fields (`=`, `!=`, `>`, `>=`, `<`, `<=`, `~`, `!~`, `&&`, `||`).
+
+
+## Crons (Scheduled Jobs)
+- Background Tokio scheduler in `src/routes.rs` (`spawn_cron_scheduler`) evaluates UTC schedules every 30s.
+- Built-in jobs:
+  - `__pgpocketLogsCleanup__` (`0 0 * * *`): deletes `_pgpocket_logs` rows older than 7 days.
+  - `__pgpocketAutoBackup__` (`0 2 * * *`): creates a `.zip` snapshot in S3 (if enabled) or `pg_data/backups/`.
+- Admin endpoints (require Admin JWT or `x-api-key: pgp_sk_...`):
+  - `GET /api/crons`: list jobs with `id`, `expression`, `description`, `lastRun`.
+  - `POST /api/crons/{id}`: run a cron job immediately on demand.
+- To add a custom cron job in Rust, add its match arm in `run_cron_job_by_id`, schedule trigger in `spawn_cron_scheduler`, and metadata entry in `list_crons_handler` (`src/routes.rs`), then rebuild.

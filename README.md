@@ -15,7 +15,6 @@
 | Directory | Description |
 | :--- | :--- |
 | [`pgpocket/`](./pgpocket) | Core Rust backend (`axum` + `sqlx` + embedded/external PostgreSQL) with an embedded Admin UI at `/_/`. |
-| [`pgpocket-cloud/`](./pgpocket-cloud) | Zero-dependency Node.js multi-tenant orchestrator and reverse proxy for hosting isolated PgPocket instances. |
 | [`pgpocket/homepage/`](./pgpocket/homepage) | Static project homepage, interactive mascot, Admin UI tour, and free-use [`branding.html`](./pgpocket/homepage/branding.html) media kit. |
 | [`local-test-app/`](./local-test-app) | Example LAN examination server using PgPocket as its realtime local database. |
 

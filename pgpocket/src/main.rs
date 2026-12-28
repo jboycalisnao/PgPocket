@@ -1,5 +1,6 @@
 mod auth;
 mod db;
+mod mailer;
 mod models;
 mod pg_embedded;
 mod routes;
@@ -311,6 +312,8 @@ async fn run_server(
             }
         });
     }
+
+    routes::spawn_cron_scheduler(pool.clone(), data_dir.clone());
 
     let state = Arc::new(AppState {
         pool: pool.clone(),

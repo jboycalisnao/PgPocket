@@ -59,6 +59,8 @@ pub struct Collection {
     pub update_rule: Option<String>,
     #[serde(default)]
     pub delete_rule: Option<String>,
+    #[serde(default)]
+    pub login_alert: bool,
     pub created: DateTime<Utc>,
     pub updated: DateTime<Utc>,
 }
@@ -82,6 +84,8 @@ pub struct CreateCollectionRequest {
     pub update_rule: Option<String>,
     #[serde(default)]
     pub delete_rule: Option<String>,
+    #[serde(default)]
+    pub login_alert: bool,
 }
 
 #[derive(Debug, Deserialize)]
@@ -100,6 +104,8 @@ pub struct UpdateCollectionRequest {
     pub update_rule: Option<Option<String>>,
     #[serde(default)]
     pub delete_rule: Option<Option<String>>,
+    #[serde(default)]
+    pub login_alert: Option<bool>,
 }
 
 fn default_collection_type() -> String {
@@ -227,6 +233,8 @@ pub struct AppSettings {
     pub s3_access_key: String,
     #[serde(default)]
     pub s3_secret_key: String,
+    #[serde(default)]
+    pub backups_s3_enabled: bool,
 }
 
 fn default_accent_color() -> String {
@@ -284,4 +292,71 @@ pub struct BackupFileInfo {
     pub name: String,
     pub size: u64,
     pub created: String,
+}
+
+#[derive(Debug, Serialize)]
+pub struct ApiKeyInfo {
+    pub id: Uuid,
+    pub name: String,
+    pub key_prefix: String,
+    pub last_used_at: Option<DateTime<Utc>>,
+    pub created: DateTime<Utc>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct OAuthProviderConfig {
+    #[serde(default)]
+    pub id: Option<Uuid>,
+    pub collection_name: String,
+    pub provider: String,
+    #[serde(default)]
+    pub enabled: bool,
+    #[serde(default)]
+    pub client_id: String,
+    #[serde(default)]
+    pub client_secret: String,
+    #[serde(default)]
+    pub has_secret: bool,
+    #[serde(default)]
+    pub auth_url: String,
+    #[serde(default)]
+    pub token_url: String,
+    #[serde(default)]
+    pub user_info_url: String,
+    #[serde(default)]
+    pub scopes: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CronJob {
+    pub id: String,
+    pub expression: String,
+    pub job_type: String,
+    pub target: String,
+    pub description: String,
+    pub enabled: bool,
+    pub is_system: bool,
+    pub last_run: Option<DateTime<Utc>>,
+    pub last_status: String,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct UpsertCronJobRequest {
+    #[serde(default)]
+    pub id: String,
+    pub expression: String,
+    #[serde(default = "default_cron_job_type")]
+    pub job_type: String,
+    #[serde(default)]
+    pub target: String,
+    #[serde(default)]
+    pub description: String,
+    #[serde(default = "default_true")]
+    pub enabled: bool,
+}
+
+fn default_cron_job_type() -> String {
+    "sql".to_string()
 }

@@ -1144,3 +1144,44 @@ svg.icon-lg {
     align-items: flex-start;
   }
 }
+
+.top-agent-banner {
+  background: #0f172a;
+  color: #f8fafc;
+  font-size: 13px;
+  padding: 8px 16px;
+  text-align: center;
+  border-bottom: 1px solid #1e293b;
+}
+
+.top-agent-banner-inner {
+  max-width: 1200px;
+  margin: 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.top-agent-banner a {
+  color: #93c5fd;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.top-agent-banner a:hover {
+  color: #ffffff;
+}
+
+.brand-version {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+  background: var(--bg-muted);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 1px 6px;
+  line-height: 1.4;
+}
